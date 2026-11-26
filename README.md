@@ -16,4 +16,23 @@ Temporal financial network analysis and evidence-exploration platform. Research 
 | [docs/open_questions.md](docs/open_questions.md) | Unresolved questions |
 | [research/](research/) | Mathematical models tied to code identifiers |
 
+## Run locally
+
+```bash
+cp .env.example .env            # then edit if a host port is already in use
+docker compose -f infrastructure/compose.yaml --env-file .env up --build
+```
+- Frontend: http://localhost:5173 (proxies `/api` to the backend)
+- Backend API: http://localhost:8000/api/v1/health (host port set by `QSCOPE_BACKEND_HOST_PORT`)
+- Interactive API docs (development): http://localhost:8000/docs
+
+## Run the checks
+
+```bash
+cd backend  && uv sync && uv run ruff check . && uv run mypy && uv run lint-imports && uv run pytest
+cd frontend && npm ci && npm run lint && npm run typecheck && npm test && npm run build
+```
+Backend integration tests need PostgreSQL (the compose `database` service on `localhost:5432`).
+After editing `docs/api/openapi.yaml`, run `npm run generate:api-types` in `frontend/`.
+
 Data policy: synthetic or explicitly authorised data only.

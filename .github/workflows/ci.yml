@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qscope
+          POSTGRES_HOST_AUTH_METHOD: trust  # throwaway CI database, no password
+          POSTGRES_DB: qscope
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U qscope" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      QSCOPE_DATABASE_HOST: localhost
+      QSCOPE_DATABASE_USER: qscope
+      QSCOPE_DATABASE_NAME: qscope
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run lint-imports
+      - run: uv run alembic upgrade head
+      - run: uv run alembic downgrade base
+      - run: uv run alembic upgrade head
+      - run: uv run pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run generate:api-types
+      - name: Generated API types must match committed types
+        run: git diff --exit-code src/types/apiSchema.d.ts
+      - run: npm run build
