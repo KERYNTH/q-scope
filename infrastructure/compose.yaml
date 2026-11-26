@@ -1,0 +1,57 @@
+name: q-scope
+
+services:
+  database:
+    image: postgres:16
+    env_file: ../.env
+    environment:
+      POSTGRES_USER: ${QSCOPE_DATABASE_USER:-qscope}
+      POSTGRES_DB: ${QSCOPE_DATABASE_NAME:-qscope}
+    ports:
+      - "${QSCOPE_DATABASE_HOST_PORT:-5432}:5432"
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${QSCOPE_DATABASE_USER:-qscope} -d ${QSCOPE_DATABASE_NAME:-qscope}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ../backend
+    env_file: ../.env
+    environment: &backend_environment
+      QSCOPE_ENVIRONMENT: ${QSCOPE_ENVIRONMENT:-development}
+      QSCOPE_DATABASE_HOST: database
+      QSCOPE_DATABASE_PORT: "5432"
+      QSCOPE_DATABASE_NAME: ${QSCOPE_DATABASE_NAME:-qscope}
+      QSCOPE_DATABASE_USER: ${QSCOPE_DATABASE_USER:-qscope}
+      QSCOPE_ALLOWED_FRONTEND_ORIGIN: ${QSCOPE_ALLOWED_FRONTEND_ORIGIN:-http://localhost:5173}
+      QSCOPE_LOG_LEVEL: ${QSCOPE_LOG_LEVEL:-INFO}
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "${QSCOPE_BACKEND_HOST_PORT:-8000}:8000"
+
+  worker:
+    build: ../backend
+    env_file: ../.env
+    environment: *backend_environment
+    command: python -m app.workers.main
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build: ../frontend
+    environment:
+      QSCOPE_BACKEND_PROXY_TARGET: http://backend:8000
+    depends_on:
+      - backend
+    ports:
+      - "${QSCOPE_FRONTEND_HOST_PORT:-5173}:5173"
+
+volumes:
+  database_data:
