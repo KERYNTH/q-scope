@@ -16,7 +16,17 @@ Temporal financial network analysis and evidence-exploration platform. Research 
 | [docs/open_questions.md](docs/open_questions.md) | Unresolved questions |
 | [research/](research/) | Mathematical models tied to code identifiers |
 
-## Run locally
+## Quick start with make
+
+```bash
+make setup    # creates .env with generated secrets (never overwrites)
+make up       # build and start everything
+make open     # print the local URLs
+make check    # lint + tests + frontend build
+make help     # all commands
+```
+
+## Run locally (without make)
 
 ```bash
 cp .env.example .env            # then edit if a host port is already in use
