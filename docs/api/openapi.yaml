@@ -1,0 +1,749 @@
+openapi: 3.1.0
+info:
+  title: Q-Scope API
+  version: 1.0.0
+  description: |
+    Contract-first API for Q-Scope v0.1 (milestones M1-M3).
+    Conventions: JSON fields snake_case; timestamps ISO-8601 UTC; money as decimal strings; errors are RFC 9457 problem+json with a stable error_code.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - {name: health}
+  - {name: auth}
+  - {name: datasets}
+  - {name: jobs}
+  - {name: graphs}
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness and database connectivity
+      operationId: get_health
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HealthResponse'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Exchange credentials for an access token
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Current user profile
+      operationId: get_current_user
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+
+  /datasets:
+    post:
+      tags: [datasets]
+      summary: Register a dataset (roles - admin, researcher)
+      operationId: create_dataset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DatasetCreateRequest'}
+      responses:
+        '201':
+          description: Dataset created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatasetResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    get:
+      tags: [datasets]
+      summary: List datasets (all roles)
+      operationId: list_datasets
+      parameters:
+        - {$ref: '#/components/parameters/PageNumber'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '200':
+          description: Page of datasets
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatasetPage'}
+        '401': {$ref: '#/components/responses/Problem'}
+
+  /datasets/{dataset_id}:
+    parameters:
+      - {$ref: '#/components/parameters/DatasetId'}
+    get:
+      tags: [datasets]
+      summary: Dataset details
+      operationId: get_dataset
+      responses:
+        '200':
+          description: Dataset
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatasetResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [datasets]
+      summary: Delete dataset and derived data (owner or admin)
+      operationId: delete_dataset
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /datasets/{dataset_id}/upload:
+    parameters:
+      - {$ref: '#/components/parameters/DatasetId'}
+    post:
+      tags: [datasets]
+      summary: Upload the CSV file for a dataset (owner or admin)
+      description: Max size and row limits are configuration values reported by the 413/422 problem details. Content is sniffed, not trusted by extension.
+      operationId: upload_dataset_file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+                column_mapping:
+                  type: string
+                  description: JSON-encoded ColumnMapping; defaults to identity mapping of canonical column names.
+      responses:
+        '200':
+          description: File stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatasetResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /datasets/{dataset_id}/process:
+    parameters:
+      - {$ref: '#/components/parameters/DatasetId'}
+    post:
+      tags: [datasets, jobs]
+      summary: Queue import and graph construction (owner or admin)
+      operationId: start_dataset_processing
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProcessDatasetRequest'}
+      responses:
+        '202':
+          description: Job queued
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /jobs/{job_id}:
+    parameters:
+      - {$ref: '#/components/parameters/JobId'}
+    get:
+      tags: [jobs]
+      summary: Job status
+      operationId: get_job
+      responses:
+        '200':
+          description: Job
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /jobs/{job_id}/validation-errors:
+    parameters:
+      - {$ref: '#/components/parameters/JobId'}
+    get:
+      tags: [jobs]
+      summary: Rows rejected during import
+      operationId: list_job_validation_errors
+      parameters:
+        - {$ref: '#/components/parameters/PageNumber'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '200':
+          description: Page of validation errors
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationErrorPage'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /graphs:
+    get:
+      tags: [graphs]
+      summary: List graphs, optionally for one dataset
+      operationId: list_graphs
+      parameters:
+        - name: dataset_id
+          in: query
+          schema: {type: string, format: uuid}
+        - {$ref: '#/components/parameters/PageNumber'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '200':
+          description: Page of graphs
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GraphPage'}
+        '401': {$ref: '#/components/responses/Problem'}
+
+  /graphs/{graph_id}/summary:
+    parameters:
+      - {$ref: '#/components/parameters/GraphId'}
+    get:
+      tags: [graphs]
+      summary: Graph statistics
+      operationId: get_graph_summary
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GraphSummaryResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /graphs/{graph_id}/nodes:
+    parameters:
+      - {$ref: '#/components/parameters/GraphId'}
+    get:
+      tags: [graphs]
+      summary: Accounts with degrees
+      operationId: list_graph_nodes
+      parameters:
+        - {$ref: '#/components/parameters/PageNumber'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/WindowStart'}
+        - {$ref: '#/components/parameters/WindowEnd'}
+      responses:
+        '200':
+          description: Page of nodes
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodePage'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /graphs/{graph_id}/edges:
+    parameters:
+      - {$ref: '#/components/parameters/GraphId'}
+    get:
+      tags: [graphs]
+      summary: Transaction edges (never aggregated)
+      operationId: list_graph_edges
+      parameters:
+        - {$ref: '#/components/parameters/PageNumber'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/WindowStart'}
+        - {$ref: '#/components/parameters/WindowEnd'}
+        - name: source_account
+          in: query
+          schema: {type: string}
+        - name: destination_account
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Page of edges
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EdgePage'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /graphs/{graph_id}/subgraph:
+    parameters:
+      - {$ref: '#/components/parameters/GraphId'}
+    get:
+      tags: [graphs]
+      summary: Bounded neighbourhood of an account
+      operationId: get_graph_subgraph
+      parameters:
+        - name: center_account
+          in: query
+          required: true
+          schema: {type: string}
+        - name: hop_count
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 3, default: 1}
+        - name: maximum_nodes_returned
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 2000, default: 500}
+        - {$ref: '#/components/parameters/WindowStart'}
+        - {$ref: '#/components/parameters/WindowEnd'}
+      responses:
+        '200':
+          description: Subgraph, with truncation flag
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubgraphResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /graphs/{graph_id}/temporal:
+    parameters:
+      - {$ref: '#/components/parameters/GraphId'}
+    get:
+      tags: [graphs]
+      summary: Time-windowed graph view and activity histogram
+      operationId: get_temporal_view
+      parameters:
+        - name: window_start
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: window_end
+          in: query
+          required: true
+          description: Exclusive upper bound; window is [window_start, window_end).
+          schema: {type: string, format: date-time}
+        - name: bucket
+          in: query
+          schema: {type: string, enum: [hour, day, week, month], default: day}
+        - name: maximum_edges_returned
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 5000, default: 1000}
+      responses:
+        '200':
+          description: Windowed view
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemporalViewResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /graphs/{graph_id}/paths:
+    parameters:
+      - {$ref: '#/components/parameters/GraphId'}
+    get:
+      tags: [graphs]
+      summary: Bounded paths between two accounts
+      operationId: find_graph_paths
+      parameters:
+        - name: from_account
+          in: query
+          required: true
+          schema: {type: string}
+        - name: to_account
+          in: query
+          required: true
+          schema: {type: string}
+        - name: temporal_mode
+          in: query
+          description: static ignores timestamps; time_respecting enforces ordering.
+          schema: {type: string, enum: [static, time_respecting], default: time_respecting}
+        - name: ordering
+          in: query
+          description: Only for time_respecting.
+          schema: {type: string, enum: [strict, non_strict], default: strict}
+        - name: maximum_hops
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 6, default: 4}
+        - name: maximum_paths_returned
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - {$ref: '#/components/parameters/WindowStart'}
+        - {$ref: '#/components/parameters/WindowEnd'}
+      responses:
+        '200':
+          description: Paths (each a list of edges)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PathsResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /graphs/{graph_id}/reachability:
+    parameters:
+      - {$ref: '#/components/parameters/GraphId'}
+    get:
+      tags: [graphs]
+      summary: Temporal reachability from a source account
+      operationId: get_temporal_reachability
+      parameters:
+        - name: source_account
+          in: query
+          required: true
+          schema: {type: string}
+        - name: ordering
+          in: query
+          schema: {type: string, enum: [strict, non_strict], default: strict}
+        - {$ref: '#/components/parameters/WindowStart'}
+        - {$ref: '#/components/parameters/WindowEnd'}
+        - name: maximum_accounts_returned
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 5000, default: 1000}
+      responses:
+        '200':
+          description: Reachable accounts with earliest arrival time
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReachabilityResponse'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    DatasetId: {name: dataset_id, in: path, required: true, schema: {type: string, format: uuid}}
+    JobId: {name: job_id, in: path, required: true, schema: {type: string, format: uuid}}
+    GraphId: {name: graph_id, in: path, required: true, schema: {type: string, format: uuid}}
+    PageNumber: {name: page_number, in: query, schema: {type: integer, minimum: 1, default: 1}}
+    PageSize: {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+    WindowStart:
+      name: window_start
+      in: query
+      description: Inclusive lower bound.
+      schema: {type: string, format: date-time}
+    WindowEnd:
+      name: window_end
+      in: query
+      description: Exclusive upper bound.
+      schema: {type: string, format: date-time}
+
+  responses:
+    Problem:
+      description: Error (RFC 9457). See ProblemDetails.error_code for the stable code.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/ProblemDetails'}
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status, error_code]
+      properties:
+        type: {type: string, description: URI reference identifying the problem type}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        error_code:
+          type: string
+          description: Stable machine-readable code
+          enum: [AUTHENTICATION_FAILED, TOKEN_EXPIRED, PERMISSION_DENIED, RESOURCE_NOT_FOUND, VALIDATION_FAILED, FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE, DATASET_STATE_CONFLICT, JOB_ALREADY_ACTIVE, RATE_LIMITED, QUERY_LIMIT_EXCEEDED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+        request_id: {type: string}
+        invalid_fields:
+          type: array
+          items:
+            type: object
+            required: [field_name, message]
+            properties:
+              field_name: {type: string}
+              message: {type: string}
+
+    HealthResponse:
+      type: object
+      required: [status, database]
+      properties:
+        status: {type: string, enum: [ok]}
+        database: {type: string, enum: [reachable]}
+        version: {type: string}
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 1, writeOnly: true}
+    LoginResponse:
+      type: object
+      required: [access_token, token_type, expires_in_seconds]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, enum: [bearer]}
+        expires_in_seconds: {type: integer}
+    UserResponse:
+      type: object
+      required: [user_id, email, role]
+      properties:
+        user_id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        role: {$ref: '#/components/schemas/Role'}
+    Role:
+      type: string
+      enum: [admin, researcher, viewer]
+
+    PageMetadata:
+      type: object
+      required: [page_number, page_size, total_item_count]
+      properties:
+        page_number: {type: integer}
+        page_size: {type: integer}
+        total_item_count: {type: integer}
+
+    ColumnMapping:
+      type: object
+      description: Maps canonical field name to the column name in the uploaded file.
+      required: [transaction_id, source_account, destination_account, amount, currency, timestamp]
+      properties:
+        transaction_id: {type: string}
+        source_account: {type: string}
+        destination_account: {type: string}
+        amount: {type: string}
+        currency: {type: string}
+        timestamp: {type: string}
+        transaction_type: {type: string}
+
+    DatasetCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+    DatasetResponse:
+      type: object
+      required: [dataset_id, name, version_number, status, owner_user_id, created_at]
+      properties:
+        dataset_id: {type: string, format: uuid}
+        owner_user_id: {type: string, format: uuid}
+        name: {type: string}
+        version_number: {type: integer}
+        status: {type: string, enum: [created, uploaded, processing, ready, failed]}
+        original_file_name: {type: [string, 'null']}
+        source_file_sha256: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+    DatasetPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/DatasetResponse'}
+        page: {$ref: '#/components/schemas/PageMetadata'}
+
+    ProcessDatasetRequest:
+      type: object
+      properties:
+        self_transfer_policy: {type: string, enum: [reject], default: reject}
+        currency_policy: {type: string, enum: [store_only], default: store_only}
+
+    JobResponse:
+      type: object
+      required: [job_id, dataset_id, status, created_at]
+      properties:
+        job_id: {type: string, format: uuid}
+        dataset_id: {type: string, format: uuid}
+        status: {type: string, enum: [queued, running, succeeded, failed]}
+        started_at: {type: [string, 'null'], format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+        accepted_transaction_count: {type: [integer, 'null']}
+        rejected_row_count: {type: [integer, 'null']}
+        failure_message: {type: [string, 'null']}
+        resulting_graph_id: {type: [string, 'null'], format: uuid}
+        created_at: {type: string, format: date-time}
+
+    ValidationErrorRecord:
+      type: object
+      required: [row_number, field_name, error_code, message]
+      properties:
+        row_number: {type: integer}
+        field_name: {type: string}
+        error_code:
+          type: string
+          enum: [MISSING_VALUE, INVALID_DECIMAL, NEGATIVE_AMOUNT, INVALID_TIMESTAMP, INVALID_CURRENCY, DUPLICATE_TRANSACTION_ID, SELF_TRANSFER, MISSING_COLUMN]
+        message: {type: string}
+        offending_value: {type: [string, 'null'], maxLength: 200}
+    ValidationErrorPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ValidationErrorRecord'}
+        page: {$ref: '#/components/schemas/PageMetadata'}
+
+    GraphResponse:
+      type: object
+      required: [graph_id, dataset_id, version_number, node_count, edge_count, construction_config, created_at]
+      properties:
+        graph_id: {type: string, format: uuid}
+        dataset_id: {type: string, format: uuid}
+        version_number: {type: integer}
+        node_count: {type: integer}
+        edge_count: {type: integer}
+        construction_config: {type: object, additionalProperties: true}
+        created_at: {type: string, format: date-time}
+    GraphPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/GraphResponse'}
+        page: {$ref: '#/components/schemas/PageMetadata'}
+
+    GraphSummaryResponse:
+      type: object
+      required: [graph_id, node_count, edge_count, earliest_transaction_at, latest_transaction_at, weakly_connected_component_count, strongly_connected_component_count]
+      properties:
+        graph_id: {type: string, format: uuid}
+        node_count: {type: integer}
+        edge_count: {type: integer}
+        parallel_edge_pair_count: {type: integer}
+        earliest_transaction_at: {type: [string, 'null'], format: date-time}
+        latest_transaction_at: {type: [string, 'null'], format: date-time}
+        weakly_connected_component_count: {type: integer}
+        strongly_connected_component_count: {type: integer}
+        maximum_in_degree: {type: integer}
+        maximum_out_degree: {type: integer}
+
+    NodeRecord:
+      type: object
+      required: [external_account_id, in_degree, out_degree]
+      properties:
+        external_account_id: {type: string}
+        in_degree: {type: integer}
+        out_degree: {type: integer}
+    NodePage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/NodeRecord'}
+        page: {$ref: '#/components/schemas/PageMetadata'}
+
+    EdgeRecord:
+      type: object
+      required: [source_transaction_id, source_account, destination_account, amount, currency, occurred_at]
+      properties:
+        source_transaction_id: {type: string}
+        source_account: {type: string}
+        destination_account: {type: string}
+        amount:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,4})?$'
+          description: Decimal string, never a float
+        currency: {type: string, minLength: 3, maxLength: 3}
+        occurred_at: {type: string, format: date-time}
+        transaction_type: {type: [string, 'null']}
+    EdgePage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/EdgeRecord'}
+        page: {$ref: '#/components/schemas/PageMetadata'}
+
+    SubgraphResponse:
+      type: object
+      required: [nodes, edges, is_truncated]
+      properties:
+        nodes:
+          type: array
+          items: {$ref: '#/components/schemas/NodeRecord'}
+        edges:
+          type: array
+          items: {$ref: '#/components/schemas/EdgeRecord'}
+        is_truncated:
+          type: boolean
+          description: True when maximum_nodes_returned cut the result
+
+    ActivityBucket:
+      type: object
+      required: [bucket_start, transaction_count, total_amount_by_currency]
+      properties:
+        bucket_start: {type: string, format: date-time}
+        transaction_count: {type: integer}
+        total_amount_by_currency:
+          type: object
+          additionalProperties: {type: string}
+    TemporalViewResponse:
+      type: object
+      required: [window_start, window_end, edge_count_in_window, edges, activity_buckets, is_truncated]
+      properties:
+        window_start: {type: string, format: date-time}
+        window_end: {type: string, format: date-time}
+        edge_count_in_window: {type: integer}
+        edges:
+          type: array
+          items: {$ref: '#/components/schemas/EdgeRecord'}
+        activity_buckets:
+          type: array
+          items: {$ref: '#/components/schemas/ActivityBucket'}
+        is_truncated: {type: boolean}
+
+    PathsResponse:
+      type: object
+      required: [paths, is_truncated]
+      properties:
+        paths:
+          type: array
+          items:
+            type: object
+            required: [edges]
+            properties:
+              edges:
+                type: array
+                items: {$ref: '#/components/schemas/EdgeRecord'}
+        is_truncated: {type: boolean}
+
+    ReachabilityResponse:
+      type: object
+      required: [source_account, ordering, reachable_accounts, is_truncated]
+      properties:
+        source_account: {type: string}
+        ordering: {type: string, enum: [strict, non_strict]}
+        reachable_accounts:
+          type: array
+          items:
+            type: object
+            required: [external_account_id, earliest_arrival_at]
+            properties:
+              external_account_id: {type: string}
+              earliest_arrival_at: {type: [string, 'null'], format: date-time, description: null for the source itself}
+        is_truncated: {type: boolean}
