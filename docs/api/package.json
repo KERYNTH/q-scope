@@ -5,9 +5,8 @@
   "description": "Tooling for the Q-Scope API contract: lint, bundle and build docs from docs/api/src.",
   "scripts": {
     "lint": "redocly lint src/openapi.yaml",
-    "bundle": "redocly bundle src/openapi.yaml --output openapi.yaml",
-    "check": "node scripts/check-bundle.mjs",
-    "docs": "redocly build-docs openapi.yaml --output dist/api-reference.html"
+    "bundle": "redocly bundle src/openapi.yaml --output dist/openapi.yaml",
+    "docs": "redocly build-docs src/openapi.yaml --output dist/api-reference.html"
   },
   "devDependencies": {
     "@redocly/cli": "2.79.0"

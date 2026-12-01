@@ -1,34 +1,41 @@
 # API contract
 
 The contract is split into small files by resource so it stays readable as the API grows.
-**Edit only `docs/api/src/`.** `docs/api/openapi.yaml` is generated from it and is what the
-backend contract test and the frontend type generator read.
+**Edit only `docs/api/src/`.** It is the only committed copy of the contract. Everything else is
+generated from it and is not committed.
 
 ```
 docs/api/
-  src/                       <- edit here (source of truth)
+  src/                       <- edit here (source of truth, committed)
     openapi.yaml             root: info, servers, security, tags, and a $ref per path/component
     paths/<resource>/*.yaml  one file per URL (e.g. paths/datasets/upload.yaml)
     components/
       schemas/<resource>/*.yaml   one file per schema; the file name IS the schema name
       parameters/*.yaml  responses/*.yaml
-  openapi.yaml               <- GENERATED single file (committed). Never edit by hand.
   redocly.yaml               lint rules (strict: warnings fail)
-  scripts/check-bundle.mjs   fails when openapi.yaml is stale
-  dist/                      generated HTML reference (git-ignored)
+  dist/                      generated, git-ignored: single-file bundle and HTML reference
 ```
+
+Who reads the contract:
+- **Backend contract test** reads `src/` directly and checks that every implemented route and
+  operation id is listed.
+- **Frontend types** (`frontend/src/types/apiSchema.d.ts`, git-ignored) are generated from `src/`
+  by `openapi-typescript`. `npm run typecheck` and `npm run build` regenerate them first.
+- **Single-file copy** for tools that need one document (Postman, code generators): `make api-bundle`
+  writes `docs/api/dist/openapi.yaml`.
 
 ## Workflow
 1. Edit or add files under `docs/api/src/`.
    - New endpoint: add `paths/<resource>/<name>.yaml` and list it in `src/openapi.yaml` under `paths:`.
    - New schema/parameter: add `components/schemas/<resource>/<Name>.yaml`, list it under
      `components.schemas` in `src/openapi.yaml`, and `$ref` it by relative path from other files.
-2. `make api-bundle` (rebuilds `docs/api/openapi.yaml`).
-3. `make types` (rebundles and regenerates `frontend/src/types/apiSchema.d.ts`).
-4. `make check` (lint, stale-bundle check, backend and frontend tests).
-5. Commit `src/`, `openapi.yaml` and the regenerated frontend types together.
+2. `make api-lint` (strict contract lint).
+3. `make types` (regenerates the frontend API types; they are not committed).
+4. `make check` (lint, backend and frontend tests).
+5. Commit only `src/`.
 
-CI fails if the bundle is stale or the lint finds a problem, so a hand edit to `openapi.yaml` cannot slip through.
+CI runs the same lint and tests, and the frontend job generates the types before it type-checks,
+so a contract change that breaks the frontend fails the build.
 
 ## Reading the API
 - `make api-docs` builds `docs/api/dist/api-reference.html` (open it in a browser).

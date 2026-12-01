@@ -1,4 +1,4 @@
-"""Error model: RFC 9457 problem+json with stable error codes (see docs/api/openapi.yaml)."""
+"""Error model: RFC 9457 problem+json with stable error codes (see docs/api/src/)."""
 
 from enum import StrEnum
 

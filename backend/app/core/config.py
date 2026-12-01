@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     max_import_rows: int = Field(default=1_000_000, ge=1)
     max_stored_validation_errors: int = Field(default=10_000, ge=1)
     import_batch_size: int = Field(default=5_000, ge=1)
+    # Graph queries that run algorithms in memory refuse to load more transactions than this.
+    max_edges_loaded_for_analysis: int = Field(default=200_000, ge=1)
     worker_poll_interval_seconds: float = Field(default=2.0, gt=0)
     stale_job_timeout_minutes: int = Field(default=15, ge=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

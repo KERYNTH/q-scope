@@ -1,4 +1,4 @@
 name: window_start
 in: query
-description: Inclusive lower bound.
+description: Inclusive lower bound. Must include a timezone, e.g. 2020-01-01T00:00:00Z.
 schema: {type: string, format: date-time}

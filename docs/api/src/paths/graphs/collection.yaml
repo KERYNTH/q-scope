@@ -1,6 +1,7 @@
 get:
   tags: [graphs]
   summary: List graphs, optionally for one dataset
+  description: Newest first.
   operationId: list_graphs
   parameters:
     - name: dataset_id
@@ -15,3 +16,4 @@ get:
         application/json:
           schema: {$ref: '../../components/schemas/graphs/GraphPage.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

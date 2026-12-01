@@ -55,8 +55,6 @@ jobs:
           cache-dependency-path: docs/api/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - name: Bundled openapi.yaml must match docs/api/src
-        run: npm run check
 
   frontend:
     runs-on: ubuntu-latest
@@ -75,7 +73,4 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
-      - run: npm run generate:api-types
-      - name: Generated API types must match committed types
-        run: git diff --exit-code src/types/apiSchema.d.ts
       - run: npm run build

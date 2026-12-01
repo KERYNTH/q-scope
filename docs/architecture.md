@@ -91,12 +91,14 @@ sequenceDiagram
 
 The database is the source of truth. A graph is a versioned *recipe* (`graphs.construction_config`) over a dataset. Bounded queries (window, neighbourhood, path) are executed server-side; the browser never receives the full dataset. NetworkX graphs are built per request from SQL results for bounded subsets (M3), with hard caps on returned nodes/edges (see OpenAPI `limits`). Caching and optimised representations are deferred until profiling justifies them.
 
+**As built in M3b:** lists, edge pages and account degrees are answered by SQL (`GraphQueryRepository`). Questions that need an algorithm (summary components, neighbourhood) load only the edges in the requested window into memory and call the pure `graph` module; if the window holds more than `QSCOPE_MAX_EDGES_LOADED_FOR_ANALYSIS` (default 200,000) transactions the answer is `422 QUERY_LIMIT_EXCEEDED` with advice to narrow the window, never a partial result. Window bounds must carry a timezone; an empty or reversed window is `422 VALIDATION_FAILED`. Any authenticated role may read graphs (shared workspace, U5).
+
 ## 6. Cross-cutting concerns
 
 | Concern | Approach | Detail |
 |---|---|---|
 | Auth | First-party JWT, argon2, roles | [security.md](security.md), ADR-0005 |
-| Errors | RFC 9457 problem+json with stable `error_code` | [api/openapi.yaml](api/openapi.yaml) |
+| Errors | RFC 9457 problem+json with stable `error_code` | [api/src/openapi.yaml](api/src/openapi.yaml) |
 | Audit | Append-only `audit_logs` | [data_model.md](data_model.md) |
 | Config | Environment variables via pydantic-settings; none committed | [conventions.md](conventions.md) |
 | Reproducibility | Lockfiles, deterministic ordering, config stored with each graph | [data_model.md](data_model.md) |

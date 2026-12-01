@@ -3,6 +3,7 @@ parameters:
 get:
   tags: [graphs]
   summary: Transaction edges (never aggregated)
+  description: Ordered by time, then source transaction id. Parallel edges are all returned.
   operationId: list_graph_edges
   parameters:
     - {$ref: '../../components/parameters/PageNumber.yaml'}
@@ -23,3 +24,4 @@ get:
           schema: {$ref: '../../components/schemas/graphs/EdgePage.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

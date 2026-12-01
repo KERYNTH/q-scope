@@ -1,4 +1,4 @@
 name: window_end
 in: query
-description: Exclusive upper bound.
+description: Exclusive upper bound, after window_start. Must include a timezone, e.g. 2020-02-01T00:00:00Z.
 schema: {type: string, format: date-time}

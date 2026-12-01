@@ -1,0 +1,16 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: One graph record
+  description: Any authenticated user may read graphs (shared workspace).
+  operationId: get_graph
+  responses:
+    '200':
+      description: Graph
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/GraphResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}
