@@ -38,6 +38,8 @@ jobs:
       - run: uv run alembic downgrade base
       - run: uv run alembic upgrade head
       - run: uv run pytest
+        env:
+          HYPOTHESIS_PROFILE: ci
 
   api-contract:
     runs-on: ubuntu-latest
