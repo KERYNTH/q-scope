@@ -7,7 +7,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from app.graph.models import TemporalEdge
+from app.graph.activity import ActivityBucket
+from app.graph.models import Ordering, TemporalEdge
 from app.graph.summary import AccountDegree, GraphSummary
 from app.schemas.common import PageMetadata
 
@@ -99,6 +100,53 @@ class EdgeRecord(BaseModel):
 class EdgePage(BaseModel):
     items: list[EdgeRecord]
     page: PageMetadata
+
+
+class ActivityBucketRecord(BaseModel):
+    bucket_start: datetime
+    transaction_count: int
+    total_amount_by_currency: dict[str, str]  # decimal strings, one total per currency
+
+    @classmethod
+    def from_bucket(cls, bucket: ActivityBucket) -> "ActivityBucketRecord":
+        return cls(
+            bucket_start=bucket.bucket_start,
+            transaction_count=bucket.transaction_count,
+            total_amount_by_currency={
+                currency: format(total, "f")
+                for currency, total in bucket.total_amount_by_currency.items()
+            },
+        )
+
+
+class TemporalViewResponse(BaseModel):
+    window_start: datetime
+    window_end: datetime
+    edge_count_in_window: int
+    edges: list[EdgeRecord]
+    activity_buckets: list[ActivityBucketRecord]
+    is_truncated: bool
+
+
+class PathRecord(BaseModel):
+    edges: list[EdgeRecord]
+
+
+class PathsResponse(BaseModel):
+    paths: list[PathRecord]
+    is_truncated: bool
+
+
+class ReachableAccountRecord(BaseModel):
+    external_account_id: str
+    earliest_arrival_at: datetime | None
+
+
+class ReachabilityResponse(BaseModel):
+    source_account: str
+    ordering: Ordering
+    reachable_accounts: list[ReachableAccountRecord]
+    is_truncated: bool
 
 
 class SubgraphResponse(BaseModel):

@@ -2,13 +2,15 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import CurrentUser, get_graph_query_service
+from app.graph.models import ActivityBucketSize, Ordering, PathKind
 from app.schemas.common import PageMetadata
 from app.schemas.graph import (
+    ActivityBucketRecord,
     EdgePage,
     EdgeRecord,
     GraphPage,
@@ -16,7 +18,12 @@ from app.schemas.graph import (
     GraphSummaryResponse,
     NodePage,
     NodeRecord,
+    PathRecord,
+    PathsResponse,
+    ReachabilityResponse,
+    ReachableAccountRecord,
     SubgraphResponse,
+    TemporalViewResponse,
 )
 from app.services.graph_query_service import GraphQueryService
 
@@ -147,5 +154,108 @@ def get_graph_subgraph(
     return SubgraphResponse(
         nodes=[NodeRecord.from_degree(degree) for degree in view.degrees],
         edges=[EdgeRecord.from_edge(edge) for edge in view.edges],
+        is_truncated=view.is_truncated,
+    )
+
+
+@router.get(
+    "/{graph_id}/temporal", response_model=TemporalViewResponse, operation_id="get_temporal_view"
+)
+def get_temporal_view(
+    graph_id: uuid.UUID,
+    _: CurrentUser,
+    graph_service: GraphQueryServiceDependency,
+    window_start: Annotated[datetime, Query(description="Inclusive lower bound.")],
+    window_end: Annotated[datetime, Query(description="Exclusive upper bound.")],
+    bucket: ActivityBucketSize = ActivityBucketSize.DAY,
+    maximum_edges_returned: Annotated[int, Query(ge=1, le=5000)] = 1000,
+) -> TemporalViewResponse:
+    """The window's transactions (first page) and its activity histogram."""
+    view = graph_service.get_temporal_view(
+        graph_id,
+        window_start=window_start,
+        window_end=window_end,
+        bucket_size=bucket,
+        maximum_edges_returned=maximum_edges_returned,
+    )
+    return TemporalViewResponse(
+        window_start=window_start,
+        window_end=window_end,
+        edge_count_in_window=view.edge_count_in_window,
+        edges=[EdgeRecord.from_edge(edge) for edge in view.edges],
+        activity_buckets=[ActivityBucketRecord.from_bucket(b) for b in view.activity_buckets],
+        is_truncated=view.is_truncated,
+    )
+
+
+@router.get("/{graph_id}/paths", response_model=PathsResponse, operation_id="find_graph_paths")
+def find_graph_paths(
+    graph_id: uuid.UUID,
+    _: CurrentUser,
+    graph_service: GraphQueryServiceDependency,
+    from_account: str,
+    to_account: str,
+    temporal_mode: Literal["static", "time_respecting"] = "time_respecting",
+    ordering: Ordering = Ordering.STRICT,
+    path_kind: PathKind = PathKind.SIMPLE,
+    maximum_hops: Annotated[int, Query(ge=1, le=6)] = 4,
+    maximum_paths_returned: Annotated[int, Query(ge=1, le=100)] = 20,
+    window_start: WindowStart = None,
+    window_end: WindowEnd = None,
+) -> PathsResponse:
+    """Paths between two accounts; `ordering` only applies to time_respecting."""
+    result = graph_service.find_paths(
+        graph_id,
+        from_account=from_account,
+        to_account=to_account,
+        ordering=ordering if temporal_mode == "time_respecting" else None,
+        path_kind=path_kind,
+        maximum_hops=maximum_hops,
+        maximum_paths_returned=maximum_paths_returned,
+        window_start=window_start,
+        window_end=window_end,
+    )
+    return PathsResponse(
+        paths=[
+            PathRecord(edges=[EdgeRecord.from_edge(edge) for edge in path]) for path in result.paths
+        ],
+        is_truncated=result.is_truncated,
+    )
+
+
+@router.get(
+    "/{graph_id}/reachability",
+    response_model=ReachabilityResponse,
+    operation_id="get_temporal_reachability",
+)
+def get_temporal_reachability(
+    graph_id: uuid.UUID,
+    _: CurrentUser,
+    graph_service: GraphQueryServiceDependency,
+    source_account: str,
+    ordering: Ordering = Ordering.STRICT,
+    window_start: WindowStart = None,
+    window_end: WindowEnd = None,
+    maximum_accounts_returned: Annotated[int, Query(ge=1, le=5000)] = 1000,
+) -> ReachabilityResponse:
+    """Accounts reachable from `source_account` by a time-respecting path."""
+    view = graph_service.get_reachability(
+        graph_id,
+        source_account=source_account,
+        ordering=ordering,
+        window_start=window_start,
+        window_end=window_end,
+        maximum_accounts_returned=maximum_accounts_returned,
+    )
+    return ReachabilityResponse(
+        source_account=source_account,
+        ordering=ordering,
+        reachable_accounts=[
+            ReachableAccountRecord(
+                external_account_id=account.external_account_id,
+                earliest_arrival_at=account.earliest_arrival_at,
+            )
+            for account in view.accounts
+        ],
         is_truncated=view.is_truncated,
     )

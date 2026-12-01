@@ -3,6 +3,12 @@ parameters:
 get:
   tags: [graphs]
   summary: Time-windowed graph view and activity histogram
+  description: |
+    edge_count_in_window counts every transaction in [window_start, window_end). edges lists the
+    first maximum_edges_returned in time order (is_truncated says whether more exist).
+    activity_buckets cover the whole window, in UTC, with money totals kept per currency (never
+    summed across currencies). Windows needing more than 5000 buckets answer 422
+    QUERY_LIMIT_EXCEEDED; choose a larger bucket or a shorter window.
   operationId: get_temporal_view
   parameters:
     - name: window_start

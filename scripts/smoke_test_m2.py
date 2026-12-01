@@ -2,7 +2,8 @@
 
     SMOKE_EMAIL=you@example.com SMOKE_PASSWORD=... make smoke
 
-It logs in, uploads the test fixtures, lets the worker process them, checks the exact counts and
+It logs in, uploads the test fixtures, lets the worker process them, checks the exact counts, the
+graph endpoints (summary, nodes, edges, subgraph, temporal view, reachability, paths) and
 rejection reasons, re-processes to prove nothing is duplicated, and deletes what it created.
 The password is read from the environment, never from the command line or a file.
 
@@ -101,7 +102,33 @@ def main() -> int:
             check("same graph reused", second["resulting_graph_id"] == first["resulting_graph_id"])
             check("same counts", second["accepted_transaction_count"] == 40)
 
-            print("3. File with every kind of problem")
+            print("3. Graph endpoints answer from the imported data")
+            graph = f"/graphs/{first['resulting_graph_id']}"
+            record = client.get(graph).json()
+            check("graph record: 8 accounts, 40 transactions",
+                  (record["node_count"], record["edge_count"]) == (8, 40), str(record))
+            summary = client.get(f"{graph}/summary").json()
+            check("summary: one weakly connected component", summary["weakly_connected_component_count"] == 1)
+            nodes = client.get(f"{graph}/nodes", params={"page_size": 200}).json()
+            check("nodes: degrees add up to 40 in and 40 out",
+                  (sum(n["in_degree"] for n in nodes["items"]), sum(n["out_degree"] for n in nodes["items"])) == (40, 40))
+            edges = client.get(f"{graph}/edges", params={"source_account": "A", "destination_account": "B"}).json()
+            check("edges: the 5 parallel A to B transactions are all returned", edges["page"]["total_item_count"] == 5)
+            subgraph = client.get(f"{graph}/subgraph", params={"center_account": "A", "hop_count": 1}).json()
+            check("subgraph: the center comes first", subgraph["nodes"][0]["external_account_id"] == "A")
+            window = {"window_start": "2020-01-01T00:00:00Z", "window_end": "2020-05-01T00:00:00Z"}
+            temporal = client.get(f"{graph}/temporal", params={**window, "bucket": "month"}).json()
+            check("temporal: month buckets cover all 40 transactions",
+                  sum(b["transaction_count"] for b in temporal["activity_buckets"]) == temporal["edge_count_in_window"] == 40)
+            reach = client.get(f"{graph}/reachability", params={"source_account": "A"}).json()
+            check("reachability: the source comes first with no arrival time",
+                  reach["reachable_accounts"][0] == {"external_account_id": "A", "earliest_arrival_at": None})
+            paths = client.get(f"{graph}/paths", params={"from_account": "A", "to_account": "B", "path_kind": "simple"})
+            check("paths: A to B has time-respecting paths", paths.status_code == 200 and len(paths.json()["paths"]) > 0)
+            bad_window = client.get(f"{graph}/temporal", params={"window_start": window["window_end"], "window_end": window["window_start"]})
+            check("a reversed window is refused with 422", bad_window.status_code == 422, str(bad_window.status_code))
+
+            print("4. File with every kind of problem")
             errors_id = new_dataset(client, "transactions_with_errors.csv")
             job = process(client, errors_id)
             check("job succeeded (bad rows rejected, good rows imported)", job["status"] == "succeeded")
@@ -111,7 +138,7 @@ def main() -> int:
             check("13 validation issues listed", page["page"]["total_item_count"] == 13, str(page["page"]))
             check("every rule is represented", {i["error_code"] for i in page["items"]} == EXPECTED_ERROR_CODES)
 
-            print("4. Unacceptable content is refused at upload")
+            print("5. Unacceptable content is refused at upload")
             refused_id = client.post("/datasets", json={"name": f"smoke-{uuid.uuid4().hex[:8]}"}).json()["dataset_id"]
             created_dataset_ids.append(refused_id)
             png = client.post(f"/datasets/{refused_id}/upload",

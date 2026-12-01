@@ -3,6 +3,11 @@ parameters:
 get:
   tags: [graphs]
   summary: Temporal reachability from a source account
+  description: |
+    Accounts that money leaving source_account can reach by a time-respecting path, with the
+    earliest arrival time of each. Ordered by arrival time, then account id; the source comes
+    first with a null arrival. 404 when source_account is not in the graph; 422 when the window
+    holds more transactions than the server limit (QUERY_LIMIT_EXCEEDED).
   operationId: get_temporal_reachability
   parameters:
     - name: source_account

@@ -3,6 +3,12 @@ parameters:
 get:
   tags: [graphs]
   summary: Bounded paths between two accounts
+  description: |
+    Paths of 1..maximum_hops transactions, earliest first (ordered by the time and transaction id
+    of their edges). 404 when an account is not in the graph; 422 when the two accounts are the
+    same, or when the window holds more transactions than the server limit
+    (QUERY_LIMIT_EXCEEDED). is_truncated is true when more paths exist than were returned or the
+    search stopped at its step budget.
   operationId: find_graph_paths
   parameters:
     - name: from_account
@@ -21,6 +27,12 @@ get:
       in: query
       description: Only for time_respecting.
       schema: {type: string, enum: [strict, non_strict], default: strict}
+    - name: path_kind
+      in: query
+      description: |
+        simple never visits an account twice. walk may revisit accounts (cycles) but uses each
+        transaction at most once.
+      schema: {type: string, enum: [simple, walk], default: simple}
     - name: maximum_hops
       in: query
       schema: {type: integer, minimum: 1, maximum: 6, default: 4}
