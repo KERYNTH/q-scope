@@ -1,0 +1,20 @@
+type: object
+required: [type, title, status, error_code]
+properties:
+  type: {type: string, description: URI reference identifying the problem type}
+  title: {type: string}
+  status: {type: integer}
+  detail: {type: string}
+  error_code:
+    type: string
+    description: Stable machine-readable code
+    enum: [AUTHENTICATION_FAILED, TOKEN_EXPIRED, PERMISSION_DENIED, RESOURCE_NOT_FOUND, METHOD_NOT_ALLOWED, VALIDATION_FAILED, FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE, DATASET_STATE_CONFLICT, JOB_ALREADY_ACTIVE, RATE_LIMITED, QUERY_LIMIT_EXCEEDED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+  request_id: {type: string}
+  invalid_fields:
+    type: array
+    items:
+      type: object
+      required: [field_name, message]
+      properties:
+        field_name: {type: string}
+        message: {type: string}

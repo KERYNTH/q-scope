@@ -1,0 +1,24 @@
+parameters:
+  - {$ref: '../../components/parameters/DatasetId.yaml'}
+get:
+  tags: [datasets]
+  summary: Dataset details
+  operationId: get_dataset
+  responses:
+    '200':
+      description: Dataset
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/datasets/DatasetResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
+delete:
+  tags: [datasets]
+  summary: Delete dataset and derived data (owner or admin)
+  operationId: delete_dataset
+  responses:
+    '204': {description: Deleted}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '403': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
+    '409': {$ref: '../../components/responses/Problem.yaml'}

@@ -1,0 +1,14 @@
+parameters:
+  - {$ref: '../../components/parameters/JobId.yaml'}
+get:
+  tags: [jobs]
+  summary: Job status
+  operationId: get_job
+  responses:
+    '200':
+      description: Job
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/jobs/JobResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}

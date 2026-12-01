@@ -1,0 +1,14 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: Graph statistics
+  operationId: get_graph_summary
+  responses:
+    '200':
+      description: Summary
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/GraphSummaryResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}

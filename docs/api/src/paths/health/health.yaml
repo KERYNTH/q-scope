@@ -1,0 +1,12 @@
+get:
+  tags: [health]
+  summary: Liveness and database connectivity
+  operationId: get_health
+  security: []
+  responses:
+    '200':
+      description: Service healthy
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/health/HealthResponse.yaml'}
+    '503': {$ref: '../../components/responses/Problem.yaml'}

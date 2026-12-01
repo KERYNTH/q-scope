@@ -1,0 +1,32 @@
+post:
+  tags: [datasets]
+  summary: Register a dataset (roles - admin, researcher)
+  operationId: create_dataset
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: '../../components/schemas/datasets/DatasetCreateRequest.yaml'}
+  responses:
+    '201':
+      description: Dataset created
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/datasets/DatasetResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '403': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}
+get:
+  tags: [datasets]
+  summary: List datasets (all roles)
+  operationId: list_datasets
+  parameters:
+    - {$ref: '../../components/parameters/PageNumber.yaml'}
+    - {$ref: '../../components/parameters/PageSize.yaml'}
+  responses:
+    '200':
+      description: Page of datasets
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/datasets/DatasetPage.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}

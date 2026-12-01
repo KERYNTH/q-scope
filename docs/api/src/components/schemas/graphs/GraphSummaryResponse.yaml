@@ -1,0 +1,13 @@
+type: object
+required: [graph_id, node_count, edge_count, earliest_transaction_at, latest_transaction_at, weakly_connected_component_count, strongly_connected_component_count]
+properties:
+  graph_id: {type: string, format: uuid}
+  node_count: {type: integer}
+  edge_count: {type: integer}
+  parallel_edge_pair_count: {type: integer}
+  earliest_transaction_at: {type: [string, 'null'], format: date-time}
+  latest_transaction_at: {type: [string, 'null'], format: date-time}
+  weakly_connected_component_count: {type: integer}
+  strongly_connected_component_count: {type: integer}
+  maximum_in_degree: {type: integer}
+  maximum_out_degree: {type: integer}

@@ -1,0 +1,14 @@
+type: object
+required: [source_account, ordering, reachable_accounts, is_truncated]
+properties:
+  source_account: {type: string}
+  ordering: {type: string, enum: [strict, non_strict]}
+  reachable_accounts:
+    type: array
+    items:
+      type: object
+      required: [external_account_id, earliest_arrival_at]
+      properties:
+        external_account_id: {type: string}
+        earliest_arrival_at: {type: [string, 'null'], format: date-time, description: null for the source itself}
+  is_truncated: {type: boolean}

@@ -1,0 +1,25 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: Transaction edges (never aggregated)
+  operationId: list_graph_edges
+  parameters:
+    - {$ref: '../../components/parameters/PageNumber.yaml'}
+    - {$ref: '../../components/parameters/PageSize.yaml'}
+    - {$ref: '../../components/parameters/WindowStart.yaml'}
+    - {$ref: '../../components/parameters/WindowEnd.yaml'}
+    - name: source_account
+      in: query
+      schema: {type: string}
+    - name: destination_account
+      in: query
+      schema: {type: string}
+  responses:
+    '200':
+      description: Page of edges
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/EdgePage.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}

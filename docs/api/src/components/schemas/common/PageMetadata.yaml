@@ -1,0 +1,6 @@
+type: object
+required: [page_number, page_size, total_item_count]
+properties:
+  page_number: {type: integer}
+  page_size: {type: integer}
+  total_item_count: {type: integer}

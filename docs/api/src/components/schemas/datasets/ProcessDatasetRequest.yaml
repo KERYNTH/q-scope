@@ -1,0 +1,4 @@
+type: object
+properties:
+  self_transfer_policy: {type: string, enum: [reject], default: reject}
+  currency_policy: {type: string, enum: [store_only], default: store_only}

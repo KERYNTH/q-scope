@@ -1,0 +1,13 @@
+type: object
+required: [source_transaction_id, source_account, destination_account, amount, currency, occurred_at]
+properties:
+  source_transaction_id: {type: string}
+  source_account: {type: string}
+  destination_account: {type: string}
+  amount:
+    type: string
+    pattern: '^[0-9]+(\.[0-9]{1,4})?$'
+    description: Decimal string, never a float
+  currency: {type: string, minLength: 3, maxLength: 3}
+  occurred_at: {type: string, format: date-time}
+  transaction_type: {type: [string, 'null']}

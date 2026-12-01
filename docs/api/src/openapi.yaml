@@ -1,0 +1,139 @@
+# Source of truth for the Q-Scope API contract. Edit these files, then run `make api-bundle`.
+openapi: 3.1.0
+info:
+  title: Q-Scope API
+  version: 1.0.0
+  description: |
+    Contract-first API for Q-Scope v0.1 (milestones M1-M3).
+    Conventions: JSON fields snake_case; timestamps ISO-8601 UTC; money as decimal strings; errors are RFC 9457 problem+json with a stable error_code.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: health
+    description: Liveness and database connectivity.
+  - name: auth
+    description: Log in and identify the current user.
+  - name: datasets
+    description: Register, upload, process and delete transaction datasets.
+  - name: jobs
+    description: Background import jobs and their validation results.
+  - name: graphs
+    description: Temporal multigraph views built from imported datasets (read-only).
+
+paths:
+  /health:
+    $ref: './paths/health/health.yaml'
+  /auth/login:
+    $ref: './paths/auth/login.yaml'
+  /auth/me:
+    $ref: './paths/auth/me.yaml'
+  /datasets:
+    $ref: './paths/datasets/collection.yaml'
+  /datasets/{dataset_id}:
+    $ref: './paths/datasets/item.yaml'
+  /datasets/{dataset_id}/upload:
+    $ref: './paths/datasets/upload.yaml'
+  /datasets/{dataset_id}/process:
+    $ref: './paths/datasets/process.yaml'
+  /jobs/{job_id}:
+    $ref: './paths/jobs/item.yaml'
+  /jobs/{job_id}/validation-errors:
+    $ref: './paths/jobs/validation_errors.yaml'
+  /graphs:
+    $ref: './paths/graphs/collection.yaml'
+  /graphs/{graph_id}/summary:
+    $ref: './paths/graphs/summary.yaml'
+  /graphs/{graph_id}/nodes:
+    $ref: './paths/graphs/nodes.yaml'
+  /graphs/{graph_id}/edges:
+    $ref: './paths/graphs/edges.yaml'
+  /graphs/{graph_id}/subgraph:
+    $ref: './paths/graphs/subgraph.yaml'
+  /graphs/{graph_id}/temporal:
+    $ref: './paths/graphs/temporal.yaml'
+  /graphs/{graph_id}/paths:
+    $ref: './paths/graphs/paths.yaml'
+  /graphs/{graph_id}/reachability:
+    $ref: './paths/graphs/reachability.yaml'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    DatasetId:
+      $ref: './components/parameters/DatasetId.yaml'
+    JobId:
+      $ref: './components/parameters/JobId.yaml'
+    GraphId:
+      $ref: './components/parameters/GraphId.yaml'
+    PageNumber:
+      $ref: './components/parameters/PageNumber.yaml'
+    PageSize:
+      $ref: './components/parameters/PageSize.yaml'
+    WindowStart:
+      $ref: './components/parameters/WindowStart.yaml'
+    WindowEnd:
+      $ref: './components/parameters/WindowEnd.yaml'
+  responses:
+    Problem:
+      $ref: './components/responses/Problem.yaml'
+  schemas:
+    ProblemDetails:
+      $ref: './components/schemas/common/ProblemDetails.yaml'
+    HealthResponse:
+      $ref: './components/schemas/health/HealthResponse.yaml'
+    LoginRequest:
+      $ref: './components/schemas/auth/LoginRequest.yaml'
+    LoginResponse:
+      $ref: './components/schemas/auth/LoginResponse.yaml'
+    UserResponse:
+      $ref: './components/schemas/auth/UserResponse.yaml'
+    Role:
+      $ref: './components/schemas/auth/Role.yaml'
+    PageMetadata:
+      $ref: './components/schemas/common/PageMetadata.yaml'
+    ColumnMapping:
+      $ref: './components/schemas/datasets/ColumnMapping.yaml'
+    DatasetCreateRequest:
+      $ref: './components/schemas/datasets/DatasetCreateRequest.yaml'
+    DatasetResponse:
+      $ref: './components/schemas/datasets/DatasetResponse.yaml'
+    DatasetPage:
+      $ref: './components/schemas/datasets/DatasetPage.yaml'
+    ProcessDatasetRequest:
+      $ref: './components/schemas/datasets/ProcessDatasetRequest.yaml'
+    JobResponse:
+      $ref: './components/schemas/jobs/JobResponse.yaml'
+    ValidationErrorRecord:
+      $ref: './components/schemas/jobs/ValidationErrorRecord.yaml'
+    ValidationErrorPage:
+      $ref: './components/schemas/jobs/ValidationErrorPage.yaml'
+    GraphResponse:
+      $ref: './components/schemas/graphs/GraphResponse.yaml'
+    GraphPage:
+      $ref: './components/schemas/graphs/GraphPage.yaml'
+    GraphSummaryResponse:
+      $ref: './components/schemas/graphs/GraphSummaryResponse.yaml'
+    NodeRecord:
+      $ref: './components/schemas/graphs/NodeRecord.yaml'
+    NodePage:
+      $ref: './components/schemas/graphs/NodePage.yaml'
+    EdgeRecord:
+      $ref: './components/schemas/graphs/EdgeRecord.yaml'
+    EdgePage:
+      $ref: './components/schemas/graphs/EdgePage.yaml'
+    SubgraphResponse:
+      $ref: './components/schemas/graphs/SubgraphResponse.yaml'
+    ActivityBucket:
+      $ref: './components/schemas/graphs/ActivityBucket.yaml'
+    TemporalViewResponse:
+      $ref: './components/schemas/graphs/TemporalViewResponse.yaml'
+    PathsResponse:
+      $ref: './components/schemas/graphs/PathsResponse.yaml'
+    ReachabilityResponse:
+      $ref: './components/schemas/graphs/ReachabilityResponse.yaml'

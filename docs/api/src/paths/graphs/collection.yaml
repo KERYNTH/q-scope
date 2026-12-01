@@ -1,0 +1,17 @@
+get:
+  tags: [graphs]
+  summary: List graphs, optionally for one dataset
+  operationId: list_graphs
+  parameters:
+    - name: dataset_id
+      in: query
+      schema: {type: string, format: uuid}
+    - {$ref: '../../components/parameters/PageNumber.yaml'}
+    - {$ref: '../../components/parameters/PageSize.yaml'}
+  responses:
+    '200':
+      description: Page of graphs
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/GraphPage.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}

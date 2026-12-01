@@ -1,0 +1,6 @@
+type: object
+required: [external_account_id, in_degree, out_degree]
+properties:
+  external_account_id: {type: string}
+  in_degree: {type: integer}
+  out_degree: {type: integer}

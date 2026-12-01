@@ -8,7 +8,7 @@ Temporal financial network analysis and evidence-exploration platform. Research 
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | System structure and module boundaries |
 | [docs/adr/](docs/adr/) | Architecture decision records |
-| [docs/api/openapi.yaml](docs/api/openapi.yaml) | API contract (source of truth) |
+| [docs/api/](docs/api/README.md) | API contract: edit `docs/api/src/`, bundled into `openapi.yaml` |
 | [docs/data_model.md](docs/data_model.md) | Database schema and invariants |
 | [docs/security.md](docs/security.md) | Threat model, roles, upload rules |
 | [docs/conventions.md](docs/conventions.md) | Naming, style, testing, definition of done |

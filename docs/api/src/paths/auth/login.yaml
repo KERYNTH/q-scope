@@ -1,0 +1,23 @@
+post:
+  tags: [auth]
+  summary: Exchange credentials for an access token
+  description: |
+    Failed attempts are recorded in the audit log. After too many failures for the same
+    email (default 5 in 15 minutes) or the same IP address (default 20), further attempts
+    receive 429 until the window passes. Wrong password, unknown email and inactive
+    account all return the same 401 body.
+  operationId: login
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: '../../components/schemas/auth/LoginRequest.yaml'}
+  responses:
+    '200':
+      description: Authenticated
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/auth/LoginResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '429': {$ref: '../../components/responses/Problem.yaml'}

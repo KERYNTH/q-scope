@@ -1,0 +1,11 @@
+type: object
+description: Maps canonical field name to the column name in the uploaded file.
+required: [transaction_id, source_account, destination_account, amount, currency, timestamp]
+properties:
+  transaction_id: {type: string}
+  source_account: {type: string}
+  destination_account: {type: string}
+  amount: {type: string}
+  currency: {type: string}
+  timestamp: {type: string}
+  transaction_type: {type: string}

@@ -1,0 +1,10 @@
+type: object
+required: [row_number, field_name, error_code, message]
+properties:
+  row_number: {type: integer}
+  field_name: {type: string}
+  error_code:
+    type: string
+    enum: [MISSING_VALUE, INVALID_DECIMAL, NEGATIVE_AMOUNT, INVALID_TIMESTAMP, INVALID_CURRENCY, DUPLICATE_TRANSACTION_ID, SELF_TRANSFER, MISSING_COLUMN]
+  message: {type: string}
+  offending_value: {type: [string, 'null'], maxLength: 200}

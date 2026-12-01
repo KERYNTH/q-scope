@@ -1,0 +1,9 @@
+type: object
+required: [email, password]
+properties:
+  email:
+    type: string
+    minLength: 3
+    maxLength: 320
+    description: Compared case-insensitively. Not format-validated at login so that errors never reveal whether an account exists.
+  password: {type: string, minLength: 1, maxLength: 1024, writeOnly: true}

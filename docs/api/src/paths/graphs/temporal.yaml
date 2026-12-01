@@ -1,0 +1,31 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: Time-windowed graph view and activity histogram
+  operationId: get_temporal_view
+  parameters:
+    - name: window_start
+      in: query
+      required: true
+      schema: {type: string, format: date-time}
+    - name: window_end
+      in: query
+      required: true
+      description: Exclusive upper bound; window is [window_start, window_end).
+      schema: {type: string, format: date-time}
+    - name: bucket
+      in: query
+      schema: {type: string, enum: [hour, day, week, month], default: day}
+    - name: maximum_edges_returned
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 5000, default: 1000}
+  responses:
+    '200':
+      description: Windowed view
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/TemporalViewResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

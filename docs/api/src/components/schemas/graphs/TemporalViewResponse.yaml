@@ -1,0 +1,13 @@
+type: object
+required: [window_start, window_end, edge_count_in_window, edges, activity_buckets, is_truncated]
+properties:
+  window_start: {type: string, format: date-time}
+  window_end: {type: string, format: date-time}
+  edge_count_in_window: {type: integer}
+  edges:
+    type: array
+    items: {$ref: 'EdgeRecord.yaml'}
+  activity_buckets:
+    type: array
+    items: {$ref: 'ActivityBucket.yaml'}
+  is_truncated: {type: boolean}

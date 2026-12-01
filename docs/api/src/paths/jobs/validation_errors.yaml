@@ -1,0 +1,17 @@
+parameters:
+  - {$ref: '../../components/parameters/JobId.yaml'}
+get:
+  tags: [jobs]
+  summary: Rows rejected during import
+  operationId: list_job_validation_errors
+  parameters:
+    - {$ref: '../../components/parameters/PageNumber.yaml'}
+    - {$ref: '../../components/parameters/PageSize.yaml'}
+  responses:
+    '200':
+      description: Page of validation errors
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/jobs/ValidationErrorPage.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
