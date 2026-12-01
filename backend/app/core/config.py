@@ -7,7 +7,8 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
-INSECURE_PLACEHOLDER_SIGNING_KEY = "change-me-in-development-only"
+INSECURE_PLACEHOLDER_SIGNING_KEY = "change-me-in-development-only-not-a-real-secret"
+MINIMUM_PRODUCTION_SIGNING_KEY_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -29,7 +30,13 @@ class Settings(BaseSettings):
     # Same variable name as the Postgres image, so one .env entry serves database and app.
     database_password: SecretStr | None = Field(default=None, validation_alias="POSTGRES_PASSWORD")
     jwt_signing_key: str = INSECURE_PLACEHOLDER_SIGNING_KEY
+    jwt_issuer: str = "q-scope"
+    jwt_audience: str = "q-scope-api"
     access_token_lifetime_minutes: int = Field(default=15, ge=1, le=120)
+    # Failed-login throttling (counted from the audit log).
+    login_failure_limit_per_email: int = Field(default=5, ge=1)
+    login_failure_limit_per_ip_address: int = Field(default=20, ge=1)
+    login_failure_window_minutes: int = Field(default=15, ge=1)
     allowed_frontend_origin: str = "http://localhost:5173"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
@@ -48,9 +55,15 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def refuse_placeholder_signing_key_in_production(self) -> "Settings":
-        is_placeholder = self.jwt_signing_key == INSECURE_PLACEHOLDER_SIGNING_KEY
-        if self.environment == "production" and is_placeholder:
+        if self.environment != "production":
+            return self
+        if self.jwt_signing_key == INSECURE_PLACEHOLDER_SIGNING_KEY:
             raise ValueError("QSCOPE_JWT_SIGNING_KEY must be set explicitly in production")
+        if len(self.jwt_signing_key) < MINIMUM_PRODUCTION_SIGNING_KEY_LENGTH:
+            raise ValueError(
+                f"QSCOPE_JWT_SIGNING_KEY must be at least {MINIMUM_PRODUCTION_SIGNING_KEY_LENGTH}"
+                " characters in production"
+            )
         return self
 
 

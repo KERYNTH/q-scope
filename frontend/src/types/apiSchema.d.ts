@@ -30,7 +30,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Exchange credentials for an access token */
+        /**
+         * Exchange credentials for an access token
+         * @description Failed attempts are recorded in the audit log. After too many failures for the same
+         *     email (default 5 in 15 minutes) or the same IP address (default 20), further attempts
+         *     receive 429 until the window passes. Wrong password, unknown email and inactive
+         *     account all return the same 401 body.
+         */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -336,7 +342,7 @@ export interface components {
              * @description Stable machine-readable code
              * @enum {string}
              */
-            error_code: "AUTHENTICATION_FAILED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "RESOURCE_NOT_FOUND" | "VALIDATION_FAILED" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "DATASET_STATE_CONFLICT" | "JOB_ALREADY_ACTIVE" | "RATE_LIMITED" | "QUERY_LIMIT_EXCEEDED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+            error_code: "AUTHENTICATION_FAILED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "RESOURCE_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "VALIDATION_FAILED" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "DATASET_STATE_CONFLICT" | "JOB_ALREADY_ACTIVE" | "RATE_LIMITED" | "QUERY_LIMIT_EXCEEDED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
             request_id?: string;
             invalid_fields?: {
                 field_name: string;
@@ -351,7 +357,7 @@ export interface components {
             version?: string;
         };
         LoginRequest: {
-            /** Format: email */
+            /** @description Compared case-insensitively. Not format-validated at login so that errors never reveal whether an account exists. */
             email: string;
             password: string;
         };
@@ -364,7 +370,6 @@ export interface components {
         UserResponse: {
             /** Format: uuid */
             user_id: string;
-            /** Format: email */
             email: string;
             role: components["schemas"]["Role"];
         };

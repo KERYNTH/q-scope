@@ -35,6 +35,11 @@ paths:
     post:
       tags: [auth]
       summary: Exchange credentials for an access token
+      description: |
+        Failed attempts are recorded in the audit log. After too many failures for the same
+        email (default 5 in 15 minutes) or the same IP address (default 20), further attempts
+        receive 429 until the window passes. Wrong password, unknown email and inactive
+        account all return the same 401 body.
       operationId: login
       security: []
       requestBody:
@@ -474,7 +479,7 @@ components:
         error_code:
           type: string
           description: Stable machine-readable code
-          enum: [AUTHENTICATION_FAILED, TOKEN_EXPIRED, PERMISSION_DENIED, RESOURCE_NOT_FOUND, VALIDATION_FAILED, FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE, DATASET_STATE_CONFLICT, JOB_ALREADY_ACTIVE, RATE_LIMITED, QUERY_LIMIT_EXCEEDED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+          enum: [AUTHENTICATION_FAILED, TOKEN_EXPIRED, PERMISSION_DENIED, RESOURCE_NOT_FOUND, METHOD_NOT_ALLOWED, VALIDATION_FAILED, FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE, DATASET_STATE_CONFLICT, JOB_ALREADY_ACTIVE, RATE_LIMITED, QUERY_LIMIT_EXCEEDED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
         request_id: {type: string}
         invalid_fields:
           type: array
@@ -497,8 +502,12 @@ components:
       type: object
       required: [email, password]
       properties:
-        email: {type: string, format: email}
-        password: {type: string, minLength: 1, writeOnly: true}
+        email:
+          type: string
+          minLength: 3
+          maxLength: 320
+          description: Compared case-insensitively. Not format-validated at login so that errors never reveal whether an account exists.
+        password: {type: string, minLength: 1, maxLength: 1024, writeOnly: true}
     LoginResponse:
       type: object
       required: [access_token, token_type, expires_in_seconds]
@@ -511,7 +520,7 @@ components:
       required: [user_id, email, role]
       properties:
         user_id: {type: string, format: uuid}
-        email: {type: string, format: email}
+        email: {type: string}
         role: {$ref: '#/components/schemas/Role'}
     Role:
       type: string

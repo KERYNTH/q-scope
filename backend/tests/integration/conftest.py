@@ -24,6 +24,7 @@ def migrated_test_database_url() -> str:
     database_url = build_database_url(TEST_DATABASE_NAME)
     create_database_if_missing(TEST_DATABASE_NAME)
     upgrade_to_head(database_url)
+    empty_all_tables(database_url)  # start clean even if an earlier run or manual check left rows
     return database_url
 
 

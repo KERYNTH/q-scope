@@ -151,3 +151,21 @@ def create_audit_log(session: Session, **overrides: Any) -> AuditLog:
 
 def sha256_hex_of(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
+
+
+def create_user_with_password(
+    session: Session, *, role: str = "researcher", is_active: bool = True
+) -> tuple[User, str]:
+    """Insert and commit a user whose real argon2 hash matches a freshly generated password."""
+    from app.core.security import hash_password
+
+    generated_password = secrets.token_urlsafe(18)
+    user = User(
+        email=f"{unique_text('person')}@example.com",
+        password_hash=hash_password(generated_password),
+        role=role,
+        is_active=is_active,
+    )
+    session.add(user)
+    session.commit()
+    return user, generated_password
