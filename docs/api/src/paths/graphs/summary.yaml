@@ -3,6 +3,9 @@ parameters:
 get:
   tags: [graphs]
   summary: Graph statistics
+  description: |
+    Statistics of the whole graph. Components are computed in memory, so a graph with more
+    transactions than the server limit answers 422 QUERY_LIMIT_EXCEEDED.
   operationId: get_graph_summary
   responses:
     '200':
@@ -12,3 +15,4 @@ get:
           schema: {$ref: '../../components/schemas/graphs/GraphSummaryResponse.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

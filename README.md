@@ -8,7 +8,7 @@ Temporal financial network analysis and evidence-exploration platform. Research 
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | System structure and module boundaries |
 | [docs/adr/](docs/adr/) | Architecture decision records |
-| [docs/api/](docs/api/README.md) | API contract: edit `docs/api/src/`, bundled into `openapi.yaml` |
+| [docs/api/](docs/api/README.md) | API contract: edit `docs/api/src/` (the only committed copy) |
 | [docs/data_model.md](docs/data_model.md) | Database schema and invariants |
 | [docs/security.md](docs/security.md) | Threat model, roles, upload rules |
 | [docs/conventions.md](docs/conventions.md) | Naming, style, testing, definition of done |
@@ -46,6 +46,6 @@ cd backend  && uv sync && uv run ruff check . && uv run mypy && uv run lint-impo
 cd frontend && npm ci && npm run lint && npm run typecheck && npm test && npm run build
 ```
 Backend integration tests need PostgreSQL (the compose `database` service on `localhost:5432`).
-After editing `docs/api/openapi.yaml`, run `npm run generate:api-types` in `frontend/`.
+After editing `docs/api/src/`, run `make types` (frontend API types are generated, not committed).
 
 Data policy: synthetic or explicitly authorised data only.

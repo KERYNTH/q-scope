@@ -12,6 +12,8 @@ from app.core.database import get_database_session
 from app.core.errors import ApplicationError, ErrorCode
 from app.repositories.audit_log_repository import AuditLogRepository
 from app.repositories.dataset_repository import DatasetRepository
+from app.repositories.graph_query_repository import GraphQueryRepository
+from app.repositories.graph_repository import GraphRepository
 from app.repositories.import_validation_error_repository import ImportValidationErrorRepository
 from app.repositories.processing_job_repository import ProcessingJobRepository
 from app.repositories.user_repository import UserRepository
@@ -22,6 +24,7 @@ from app.services.authentication_service import (
     missing_credentials_error,
 )
 from app.services.dataset_service import DatasetService
+from app.services.graph_query_service import GraphQueryService
 from app.services.processing_job_service import ProcessingJobService
 from app.storage.local_file_storage import FileStorage, LocalFileStorage
 
@@ -119,4 +122,14 @@ def get_processing_job_service(database_session: DatabaseSession) -> ProcessingJ
         processing_job_repository=ProcessingJobRepository(database_session),
         validation_error_repository=ImportValidationErrorRepository(database_session),
         audit_service=AuditService(AuditLogRepository(database_session)),
+    )
+
+
+def get_graph_query_service(
+    database_session: DatabaseSession, settings: AppSettings
+) -> GraphQueryService:
+    return GraphQueryService(
+        graph_repository=GraphRepository(database_session),
+        graph_query_repository=GraphQueryRepository(database_session),
+        settings=settings,
     )

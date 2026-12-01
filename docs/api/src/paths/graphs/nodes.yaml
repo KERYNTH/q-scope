@@ -3,6 +3,9 @@ parameters:
 get:
   tags: [graphs]
   summary: Accounts with degrees
+  description: |
+    Accounts with at least one transaction in the window (all transactions when no window is
+    given), with in- and out-degree counted inside the window. Ordered by account id.
   operationId: list_graph_nodes
   parameters:
     - {$ref: '../../components/parameters/PageNumber.yaml'}
@@ -17,3 +20,4 @@ get:
           schema: {$ref: '../../components/schemas/graphs/NodePage.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

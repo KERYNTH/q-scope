@@ -10,7 +10,7 @@ FRONTEND_PORT = $(or $(QSCOPE_FRONTEND_HOST_PORT),5173)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup up dev down reset ps logs logs-worker health open \
-        smoke api-lint api-bundle api-check api-docs require-email create-user create-admin db-summary db-query db-up test test-backend test-frontend lint format check \
+        smoke api-lint api-bundle api-docs require-email create-user create-admin db-summary db-query db-up test test-backend test-frontend lint format check \
         migrate migrate-down db-shell types
 
 help:
@@ -42,12 +42,11 @@ help:
 	@echo "  make migrate        Apply database migrations"
 	@echo "  make migrate-down   Roll all migrations back"
 	@echo "  make db-shell       Open psql in the database container"
-	@echo "API contract (edit docs/api/src/, never docs/api/openapi.yaml)"
+	@echo "API contract (edit docs/api/src/ only; everything else is generated)"
 	@echo "  make api-lint       Validate the contract (strict)"
-	@echo "  make api-bundle     Rebuild docs/api/openapi.yaml from docs/api/src/"
-	@echo "  make api-check      Lint + fail if the bundled file is out of date"
+	@echo "  make api-bundle     Write a single-file copy to docs/api/dist/openapi.yaml"
 	@echo "  make api-docs       Build an HTML API reference to docs/api/dist/"
-	@echo "  make types          Rebundle, then regenerate frontend API types"
+	@echo "  make types          Regenerate the frontend API types (not committed)"
 
 setup:
 	python scripts/create_local_env.py
@@ -121,7 +120,7 @@ format:
 	cd backend && uv run ruff format . && uv run ruff check . --fix
 	cd frontend && npx prettier --write src
 
-check: api-check lint test
+check: api-lint lint test
 	cd frontend && npm run build
 
 migrate:
@@ -149,11 +148,8 @@ api-lint: docs/api/node_modules
 api-bundle: docs/api/node_modules
 	cd docs/api && npm run bundle
 
-api-check: docs/api/node_modules
-	cd docs/api && npm run lint && npm run check
-
 api-docs: docs/api/node_modules
 	cd docs/api && npm run docs
 
-types: api-bundle
+types:
 	cd frontend && npm run generate:api-types

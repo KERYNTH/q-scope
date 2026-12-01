@@ -3,6 +3,10 @@ parameters:
 get:
   tags: [graphs]
   summary: Bounded neighbourhood of an account
+  description: |
+    Accounts within hop_count hops (edge direction ignored), nearest first, and every edge
+    between them. 404 when center_account is not in the graph; 422 QUERY_LIMIT_EXCEEDED when
+    the window holds more transactions than the server limit.
   operationId: get_graph_subgraph
   parameters:
     - name: center_account
@@ -25,3 +29,4 @@ get:
           schema: {$ref: '../../components/schemas/graphs/SubgraphResponse.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

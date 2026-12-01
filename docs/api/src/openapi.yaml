@@ -43,6 +43,8 @@ paths:
     $ref: './paths/jobs/validation_errors.yaml'
   /graphs:
     $ref: './paths/graphs/collection.yaml'
+  /graphs/{graph_id}:
+    $ref: './paths/graphs/item.yaml'
   /graphs/{graph_id}/summary:
     $ref: './paths/graphs/summary.yaml'
   /graphs/{graph_id}/nodes:

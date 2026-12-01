@@ -13,6 +13,26 @@ class GraphRepository:
     def __init__(self, database_session: Session) -> None:
         self._database_session = database_session
 
+    def find_by_id(self, graph_id: uuid.UUID) -> Graph | None:
+        return self._database_session.get(Graph, graph_id)
+
+    def list_page(
+        self, *, dataset_id: uuid.UUID | None, page_number: int, page_size: int
+    ) -> tuple[list[Graph], int]:
+        """Newest first (graph id breaks ties), with the total number of matching graphs."""
+        filters = [] if dataset_id is None else [Graph.dataset_id == dataset_id]
+        total = self._database_session.scalar(
+            select(func.count()).select_from(Graph).where(*filters)
+        )
+        statement = (
+            select(Graph)
+            .where(*filters)
+            .order_by(Graph.created_at.desc(), Graph.graph_id)
+            .offset((page_number - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(self._database_session.scalars(statement)), total or 0
+
     def find_latest_for_dataset(self, dataset_id: uuid.UUID) -> Graph | None:
         statement = (
             select(Graph)

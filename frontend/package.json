@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run generate:api-types && tsc -b && vite build",
     "lint": "oxlint",
-    "typecheck": "tsc -b",
+    "typecheck": "npm run generate:api-types && tsc -b",
     "test": "vitest run",
     "format:check": "prettier --check src",
-    "generate:api-types": "openapi-typescript ../docs/api/openapi.yaml -o src/types/apiSchema.d.ts",
+    "generate:api-types": "openapi-typescript ../docs/api/src/openapi.yaml -o src/types/apiSchema.d.ts",
     "preview": "vite preview"
   },
   "dependencies": {

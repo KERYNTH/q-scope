@@ -17,6 +17,9 @@ htmlcov/
 node_modules/
 dist/
 
+# Generated from docs/api/src/ by `make types`; never commit
+frontend/src/types/apiSchema.d.ts
+
 # Uploaded and generated data (never commit datasets)
 backend/storage/
 *.csv
