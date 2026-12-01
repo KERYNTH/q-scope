@@ -34,7 +34,7 @@ class ImportValidationError(Base):
             f"char_length(offending_value) <= {MAXIMUM_OFFENDING_VALUE_LENGTH}",
             name="offending_value_length",
         ),
-        Index("ix_import_validation_errors_job_id_row_number", "job_id", "row_number"),
+        Index("ix_import_validation_errors_job_id_sequence_number", "job_id", "sequence_number"),
     )
 
     error_id: Mapped[uuid.UUID] = primary_key_column()
@@ -47,6 +47,9 @@ class ImportValidationError(Base):
         ),
         nullable=False,
     )
+    # Position in the job's issue list (ordered by row, then field): gives a stable page order.
+    sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    # 1-based index of the data row after the header (blank lines still count as rows).
     row_number: Mapped[int] = mapped_column(Integer, nullable=False)
     field_name: Mapped[str] = mapped_column(Text, nullable=False)
     error_code: Mapped[str] = mapped_column(Text, nullable=False)

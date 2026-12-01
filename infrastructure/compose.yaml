@@ -37,6 +37,14 @@ services:
         condition: service_healthy
     ports:
       - "${QSCOPE_BACKEND_HOST_PORT:-8000}:8000"
+    # Healthy only after migrations have run and the API answers, so the worker (which needs the
+    # migrated schema) can wait for it.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   worker:
     build: ../backend
@@ -47,6 +55,8 @@ services:
       - upload_storage:/srv/storage
     depends_on:
       database:
+        condition: service_healthy
+      backend:
         condition: service_healthy
 
   frontend:

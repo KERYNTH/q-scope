@@ -75,11 +75,15 @@ erDiagram
 | status | text | CHECK in (queued, running, succeeded, failed) |
 | started_at, finished_at | timestamptz | NULL |
 | failure_message | text | NULL |
-| accepted_transaction_count, rejected_row_count | integer | NULL until finished |
+| total_row_count, accepted_transaction_count, rejected_row_count | integer | NULL until finished, CHECK >= 0. Data rows read (blank lines excluded); accepted + rejected = total |
+| validation_errors_truncated | boolean | NOT NULL default false; true when more issues were found than are stored |
+| processing_options | jsonb | NOT NULL default `{}`; the options requested for this run, read by the worker |
+| resulting_graph_id | uuid | FK graphs ON DELETE SET NULL; the graph built, or reused when an identical one existed |
+| INDEX | | `ix_processing_jobs_status_created_at` supports the worker's claim query |
 | Partial UNIQUE | | one non-terminal job per dataset |
 
 ### import_validation_errors
-`error_id`, `job_id` FK, `row_number` int, `field_name` text, `error_code` text, `message` text, `offending_value` text (truncated to 200 chars).
+`error_id`, `job_id` FK, `sequence_number` int (position in the job's issue list: rows ascending, then field order; gives a stable page order), `row_number` int (1-based data row after the header; blank lines still count), `field_name` text, `error_code` text, `message` text, `offending_value` text (truncated to 200 chars). Index `(job_id, sequence_number)`. At most 10,000 issues are stored per job (`validation_errors_truncated` says when more were found).
 
 ### graphs
 | Column | Type | Constraints |
@@ -109,3 +113,23 @@ For dataset D with accepted rows R:
 
 ## Deferred tables
 `candidates`, `candidate_members(candidate_id, transaction_id)` (references, never copies), `experiments` — after M3.
+
+## Import rules (M2d, `app/ingestion/`)
+A row is accepted only if it breaks none of these rules; otherwise it is rejected with one issue per
+broken rule and the rest of the file is still imported. `INGESTION_RULES_VERSION` (currently 1) is
+stored in every graph's `construction_config`.
+
+| Rule | Error code | Detail |
+|---|---|---|
+| Required value present | `MISSING_VALUE` | transaction_id, source_account, destination_account, amount, currency and timestamp must not be empty or only spaces. A row with fewer fields than the header gets empty values for the rest. |
+| Amount is an exact plain decimal | `INVALID_DECIMAL` | ASCII digits with an optional `.` and optional leading `+`. No thousands separators, exponent (`1e3`), `NaN`, currency symbol or non-ASCII digits. At most 4 decimal places (trailing zeros are fine) and 16 integer digits. Extra precision is rejected, never rounded. |
+| Amount is not negative | `NEGATIVE_AMOUNT` | `-0` is read as 0. |
+| Timestamp is ISO-8601 | `INVALID_TIMESTAMP` | With an offset or `Z` it is converted to UTC. Without one (including a plain date) it is read as UTC (`naive_timestamp_policy=assume_utc`, U8). Day/month formats, epoch seconds and years outside 1900-2200 are rejected. The original text is kept. |
+| Currency is three letters | `INVALID_CURRENCY` | Stored upper-case. No conversion between currencies (U3). |
+| Source differs from destination | `SELF_TRANSFER` | Reported on `destination_account` (U6). Account ids are compared exactly: `A`, `a` and `A ` are three accounts. |
+| Transaction id is unique | `DUPLICATE_TRANSACTION_ID` | The first row that passes every other rule keeps the id; later valid rows with the same id are rejected. A row rejected for another reason does not use up its id. |
+
+Whole-file failures (the job fails and nothing is imported): a row with more fields than the header,
+text that is not valid UTF-8, a mapped column missing from the file, more rows than the limit, no
+data rows, or every row rejected (the reasons are kept). Completely empty lines are ignored.
+Columns that are not mapped are kept per transaction in `extra_attributes`.

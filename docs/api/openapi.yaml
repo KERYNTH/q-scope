@@ -226,6 +226,21 @@ paths:
         - datasets
         - jobs
       summary: Queue import and graph construction (owner or admin)
+      description: |
+        Queues a background job that validates every row of the uploaded file and imports the valid
+        ones as accounts and transactions, then records a graph version. Poll `GET /jobs/{job_id}`
+        until `status` is `succeeded` or `failed`.
+
+        - The import is all-or-nothing for the data: a job either leaves a complete result or none.
+        - Rows that break a rule are rejected individually and listed under the job's
+          validation errors; the other rows are still imported.
+        - A job fails when the file as a whole is unusable (for example a row with more columns than
+          the header), when every row is rejected, or when the file has more rows than the limit.
+        - Processing a dataset that is already `ready` is safe: nothing is duplicated and the same
+          graph is returned.
+
+        - 409 `DATASET_STATE_CONFLICT`: the dataset has no file yet.
+        - 409 `JOB_ALREADY_ACTIVE`: a job for this dataset is already queued or running.
       operationId: start_dataset_processing
       requestBody:
         required: false
@@ -248,6 +263,8 @@ paths:
           $ref: '#/components/responses/Problem'
         '409':
           $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
   /jobs/{job_id}:
     parameters:
       - $ref: '#/components/parameters/JobId'
@@ -255,6 +272,7 @@ paths:
       tags:
         - jobs
       summary: Job status
+      description: Poll until `status` is `succeeded` or `failed`. Any authenticated user may read jobs.
       operationId: get_job
       responses:
         '200':
@@ -267,6 +285,8 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
   /jobs/{job_id}/validation-errors:
     parameters:
       - $ref: '#/components/parameters/JobId'
@@ -274,6 +294,11 @@ paths:
       tags:
         - jobs
       summary: Rows rejected during import
+      description: |
+        Every reason a row was rejected, ordered by row number and then by field. A row with
+        several problems appears once per problem. `row_number` counts data rows after the header
+        starting at 1 (blank lines still count). At most a fixed number of issues are stored; the
+        job's `validation_errors_truncated` says whether some were left out.
       operationId: list_job_validation_errors
       parameters:
         - $ref: '#/components/parameters/PageNumber'
@@ -288,6 +313,8 @@ paths:
         '401':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '422':
           $ref: '#/components/responses/Problem'
   /graphs:
     get:
@@ -873,23 +900,36 @@ components:
           $ref: '#/components/schemas/PageMetadata'
     ProcessDatasetRequest:
       type: object
+      description: |
+        Optional processing options. Each option currently has exactly one supported value, which is
+        also its default; they are accepted now so runs record, and can later vary, their rules.
+      additionalProperties: false
       properties:
         self_transfer_policy:
           type: string
           enum:
             - reject
           default: reject
+          description: Rows whose source and destination account are the same are rejected.
         currency_policy:
           type: string
           enum:
             - store_only
           default: store_only
+          description: Amounts keep their own currency; nothing is converted.
+        naive_timestamp_policy:
+          type: string
+          enum:
+            - assume_utc
+          default: assume_utc
+          description: Timestamps without a timezone (including plain dates) are read as UTC. The original text is always kept.
     JobResponse:
       type: object
       required:
         - job_id
         - dataset_id
         - status
+        - validation_errors_truncated
         - created_at
       properties:
         job_id:
@@ -915,23 +955,35 @@ components:
             - string
             - 'null'
           format: date-time
+        total_row_count:
+          type:
+            - integer
+            - 'null'
+          description: Data rows read from the file (completely blank lines are not counted). accepted + rejected = total.
         accepted_transaction_count:
           type:
             - integer
             - 'null'
+          description: Rows that passed every rule. They are imported as transactions on success.
         rejected_row_count:
           type:
             - integer
             - 'null'
+          description: Rows that broke at least one rule. See the validation-errors endpoint.
+        validation_errors_truncated:
+          type: boolean
+          description: True when more issues were found than are stored (the counts above stay exact).
         failure_message:
           type:
             - string
             - 'null'
+          description: Why the job failed, in words safe to show to users. Null unless status is failed.
         resulting_graph_id:
           type:
             - string
             - 'null'
           format: uuid
+          description: The graph built from this dataset, or the identical existing graph when the job found nothing new. Null unless the job succeeded.
         created_at:
           type: string
           format: date-time

@@ -3,6 +3,7 @@ parameters:
 get:
   tags: [jobs]
   summary: Job status
+  description: Poll until `status` is `succeeded` or `failed`. Any authenticated user may read jobs.
   operationId: get_job
   responses:
     '200':
@@ -12,3 +13,4 @@ get:
           schema: {$ref: '../../components/schemas/jobs/JobResponse.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

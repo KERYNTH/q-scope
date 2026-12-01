@@ -110,6 +110,7 @@ def create_validation_error(
 ) -> ImportValidationError:
     values: dict[str, Any] = {
         "job_id": job.job_id,
+        "sequence_number": 1,
         "row_number": 2,
         "field_name": "amount",
         "error_code": "INVALID_DECIMAL",

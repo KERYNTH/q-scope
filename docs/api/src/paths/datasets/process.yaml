@@ -3,6 +3,21 @@ parameters:
 post:
   tags: [datasets, jobs]
   summary: Queue import and graph construction (owner or admin)
+  description: |
+    Queues a background job that validates every row of the uploaded file and imports the valid
+    ones as accounts and transactions, then records a graph version. Poll `GET /jobs/{job_id}`
+    until `status` is `succeeded` or `failed`.
+
+    - The import is all-or-nothing for the data: a job either leaves a complete result or none.
+    - Rows that break a rule are rejected individually and listed under the job's
+      validation errors; the other rows are still imported.
+    - A job fails when the file as a whole is unusable (for example a row with more columns than
+      the header), when every row is rejected, or when the file has more rows than the limit.
+    - Processing a dataset that is already `ready` is safe: nothing is duplicated and the same
+      graph is returned.
+
+    - 409 `DATASET_STATE_CONFLICT`: the dataset has no file yet.
+    - 409 `JOB_ALREADY_ACTIVE`: a job for this dataset is already queued or running.
   operationId: start_dataset_processing
   requestBody:
     required: false
@@ -19,3 +34,4 @@ post:
     '403': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
     '409': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

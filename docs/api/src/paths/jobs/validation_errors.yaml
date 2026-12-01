@@ -3,6 +3,11 @@ parameters:
 get:
   tags: [jobs]
   summary: Rows rejected during import
+  description: |
+    Every reason a row was rejected, ordered by row number and then by field. A row with
+    several problems appears once per problem. `row_number` counts data rows after the header
+    starting at 1 (blank lines still count). At most a fixed number of issues are stored; the
+    job's `validation_errors_truncated` says whether some were left out.
   operationId: list_job_validation_errors
   parameters:
     - {$ref: '../../components/parameters/PageNumber.yaml'}
@@ -15,3 +20,4 @@ get:
           schema: {$ref: '../../components/schemas/jobs/ValidationErrorPage.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

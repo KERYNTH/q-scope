@@ -13,16 +13,22 @@ from app.api.dependencies import (
     WriterUser,
     get_client_ip_address,
     get_dataset_service,
+    get_processing_job_service,
 )
 from app.core.errors import ApplicationError, ErrorCode
 from app.schemas.common import PageMetadata
 from app.schemas.dataset import DatasetCreateRequest, DatasetPage, DatasetResponse
+from app.schemas.job import JobResponse, ProcessDatasetRequest
 from app.services.dataset_service import DatasetService
+from app.services.processing_job_service import ProcessingJobService
 
 router = APIRouter(prefix="/datasets", tags=["datasets"])
 
 DatasetServiceDependency = Annotated[DatasetService, Depends(get_dataset_service)]
 ClientIpAddress = Annotated[str | None, Depends(get_client_ip_address)]
+ProcessingJobServiceDependency = Annotated[
+    ProcessingJobService, Depends(get_processing_job_service)
+]
 
 UPLOAD_REQUEST_BODY_OPENAPI: dict[str, Any] = {
     "requestBody": {
@@ -143,6 +149,25 @@ async def upload_dataset_file(
     finally:
         await form.close()
     return DatasetResponse.model_validate(dataset)
+
+
+@router.post(
+    "/{dataset_id}/process",
+    status_code=202,
+    response_model=JobResponse,
+    operation_id="start_dataset_processing",
+)
+def start_dataset_processing(
+    dataset_id: uuid.UUID,
+    user: WriterUser,
+    job_service: ProcessingJobServiceDependency,
+    client_ip_address: ClientIpAddress,
+    process_request: ProcessDatasetRequest | None = None,
+) -> JobResponse:
+    """Queue validation and import of the uploaded file; poll GET /jobs/{job_id} for the result."""
+    options = process_request.model_dump(exclude_none=True) if process_request else None
+    job = job_service.start_processing(user, dataset_id, options, client_ip_address)
+    return JobResponse.model_validate(job)
 
 
 def _invalid_upload_field(field_name: str, message: str) -> ApplicationError:

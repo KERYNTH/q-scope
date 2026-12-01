@@ -140,7 +140,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Queue import and graph construction (owner or admin) */
+        /**
+         * Queue import and graph construction (owner or admin)
+         * @description Queues a background job that validates every row of the uploaded file and imports the valid
+         *     ones as accounts and transactions, then records a graph version. Poll `GET /jobs/{job_id}`
+         *     until `status` is `succeeded` or `failed`.
+         *
+         *     - The import is all-or-nothing for the data: a job either leaves a complete result or none.
+         *     - Rows that break a rule are rejected individually and listed under the job's
+         *       validation errors; the other rows are still imported.
+         *     - A job fails when the file as a whole is unusable (for example a row with more columns than
+         *       the header), when every row is rejected, or when the file has more rows than the limit.
+         *     - Processing a dataset that is already `ready` is safe: nothing is duplicated and the same
+         *       graph is returned.
+         *
+         *     - 409 `DATASET_STATE_CONFLICT`: the dataset has no file yet.
+         *     - 409 `JOB_ALREADY_ACTIVE`: a job for this dataset is already queued or running.
+         */
         post: operations["start_dataset_processing"];
         delete?: never;
         options?: never;
@@ -157,7 +173,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Job status */
+        /**
+         * Job status
+         * @description Poll until `status` is `succeeded` or `failed`. Any authenticated user may read jobs.
+         */
         get: operations["get_job"];
         put?: never;
         post?: never;
@@ -176,7 +195,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Rows rejected during import */
+        /**
+         * Rows rejected during import
+         * @description Every reason a row was rejected, ordered by row number and then by field. A row with
+         *     several problems appears once per problem. `row_number` counts data rows after the header
+         *     starting at 1 (blank lines still count). At most a fixed number of issues are stored; the
+         *     job's `validation_errors_truncated` says whether some were left out.
+         */
         get: operations["list_job_validation_errors"];
         put?: never;
         post?: never;
@@ -421,17 +446,29 @@ export interface components {
             items: components["schemas"]["DatasetResponse"][];
             page: components["schemas"]["PageMetadata"];
         };
+        /**
+         * @description Optional processing options. Each option currently has exactly one supported value, which is
+         *     also its default; they are accepted now so runs record, and can later vary, their rules.
+         */
         ProcessDatasetRequest: {
             /**
+             * @description Rows whose source and destination account are the same are rejected.
              * @default reject
              * @enum {string}
              */
             self_transfer_policy: "reject";
             /**
+             * @description Amounts keep their own currency; nothing is converted.
              * @default store_only
              * @enum {string}
              */
             currency_policy: "store_only";
+            /**
+             * @description Timestamps without a timezone (including plain dates) are read as UTC. The original text is always kept.
+             * @default assume_utc
+             * @enum {string}
+             */
+            naive_timestamp_policy: "assume_utc";
         };
         JobResponse: {
             /** Format: uuid */
@@ -444,10 +481,20 @@ export interface components {
             started_at?: string | null;
             /** Format: date-time */
             finished_at?: string | null;
+            /** @description Data rows read from the file (completely blank lines are not counted). accepted + rejected = total. */
+            total_row_count?: number | null;
+            /** @description Rows that passed every rule. They are imported as transactions on success. */
             accepted_transaction_count?: number | null;
+            /** @description Rows that broke at least one rule. See the validation-errors endpoint. */
             rejected_row_count?: number | null;
+            /** @description True when more issues were found than are stored (the counts above stay exact). */
+            validation_errors_truncated: boolean;
+            /** @description Why the job failed, in words safe to show to users. Null unless status is failed. */
             failure_message?: string | null;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The graph built from this dataset, or the identical existing graph when the job found nothing new. Null unless the job succeeded.
+             */
             resulting_graph_id?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -830,6 +877,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     get_job: {
@@ -854,6 +902,7 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     list_job_validation_errors: {
@@ -881,6 +930,7 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     list_graphs: {
