@@ -1,13 +1,20 @@
 """Fixtures for tests that need a real PostgreSQL database with the migrated schema."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_file_storage
+from app.core.config import get_settings
+from app.main import create_application
+from app.storage.local_file_storage import LocalFileStorage
 from tests.database_support import (
     build_database_url,
     create_database_if_missing,
@@ -49,3 +56,26 @@ def expect_database_rejection(session: Session) -> Iterator[None]:
         yield
         session.flush()
     session.rollback()
+
+
+@pytest.fixture
+def storage_root(tmp_path: Path) -> Path:
+    return tmp_path / "storage"
+
+
+@pytest.fixture
+def make_client(storage_root: Path) -> Callable[..., TestClient]:
+    """Build an API client whose uploads go to a temporary directory.
+
+    Keyword arguments override settings for that client (e.g. max_upload_bytes=1000).
+    """
+
+    def build(**settings_overrides: Any) -> TestClient:
+        application = create_application()
+        application.dependency_overrides[get_file_storage] = lambda: LocalFileStorage(storage_root)
+        if settings_overrides:
+            patched_settings = get_settings().model_copy(update=settings_overrides)
+            application.dependency_overrides[get_settings] = lambda: patched_settings
+        return TestClient(application)
+
+    return build

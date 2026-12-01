@@ -1,6 +1,7 @@
 """Application configuration, read from environment variables (never committed)."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
@@ -38,6 +39,10 @@ class Settings(BaseSettings):
     login_failure_limit_per_ip_address: int = Field(default=20, ge=1)
     login_failure_window_minutes: int = Field(default=15, ge=1)
     allowed_frontend_origin: str = "http://localhost:5173"
+    # Uploaded files live here, outside any web-served path. In Docker this is a named volume.
+    storage_root: Path = Path("storage")
+    max_upload_bytes: int = Field(default=50 * 1024 * 1024, ge=1)
+    max_json_request_bytes: int = Field(default=1024 * 1024, ge=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     @property

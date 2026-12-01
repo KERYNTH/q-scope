@@ -8,4 +8,9 @@ properties:
   status: {type: string, enum: [created, uploaded, processing, ready, failed]}
   original_file_name: {type: [string, 'null']}
   source_file_sha256: {type: [string, 'null']}
+  column_mapping:
+    description: How file columns map to canonical fields; null until a file is uploaded.
+    anyOf:
+      - {$ref: 'ColumnMapping.yaml'}
+      - {type: 'null'}
   created_at: {type: string, format: date-time}

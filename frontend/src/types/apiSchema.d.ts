@@ -112,7 +112,15 @@ export interface paths {
         put?: never;
         /**
          * Upload the CSV file for a dataset (owner or admin)
-         * @description Max size and row limits are configuration values reported by the 413/422 problem details. Content is sniffed, not trusted by extension.
+         * @description Authentication and authorisation are checked before the body is read. The body is
+         *     limited (default 50 MB). The content must be UTF-8 comma-separated text with a header row;
+         *     it is inspected, never trusted from the file name or Content-Type, and never evaluated.
+         *
+         *     - 413: body larger than the limit.
+         *     - 415: the content is not an acceptable CSV (empty, binary, not UTF-8, inconsistent columns).
+         *     - 422: malformed request (no `file` part, invalid `column_mapping`, or a mapped column missing from the header).
+         *     - 409: the dataset already has a file. Upload a new dataset version instead.
+         *     - 403: the caller is not the dataset owner or an admin.
          */
         post: operations["upload_dataset_file"];
         delete?: never;
@@ -342,7 +350,7 @@ export interface components {
              * @description Stable machine-readable code
              * @enum {string}
              */
-            error_code: "AUTHENTICATION_FAILED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "RESOURCE_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "VALIDATION_FAILED" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "DATASET_STATE_CONFLICT" | "JOB_ALREADY_ACTIVE" | "RATE_LIMITED" | "QUERY_LIMIT_EXCEEDED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+            error_code: "AUTHENTICATION_FAILED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "RESOURCE_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "VALIDATION_FAILED" | "FILE_TOO_LARGE" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE" | "DATASET_STATE_CONFLICT" | "JOB_ALREADY_ACTIVE" | "RATE_LIMITED" | "QUERY_LIMIT_EXCEEDED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
             request_id?: string;
             invalid_fields?: {
                 field_name: string;
@@ -404,6 +412,8 @@ export interface components {
             status: "created" | "uploaded" | "processing" | "ready" | "failed";
             original_file_name?: string | null;
             source_file_sha256?: string | null;
+            /** @description How file columns map to canonical fields; null until a file is uploaded. */
+            column_mapping?: components["schemas"]["ColumnMapping"] | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -674,6 +684,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     create_dataset: {
@@ -725,6 +736,7 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     delete_dataset: {
@@ -749,6 +761,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     upload_dataset_file: {

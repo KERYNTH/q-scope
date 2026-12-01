@@ -12,6 +12,7 @@ get:
           schema: {$ref: '../../components/schemas/datasets/DatasetResponse.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}
 delete:
   tags: [datasets]
   summary: Delete dataset and derived data (owner or admin)
@@ -22,3 +23,4 @@ delete:
     '403': {$ref: '../../components/responses/Problem.yaml'}
     '404': {$ref: '../../components/responses/Problem.yaml'}
     '409': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

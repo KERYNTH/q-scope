@@ -30,3 +30,4 @@ get:
         application/json:
           schema: {$ref: '../../components/schemas/datasets/DatasetPage.yaml'}
     '401': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}
