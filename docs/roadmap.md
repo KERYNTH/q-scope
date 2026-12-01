@@ -11,7 +11,9 @@ Status legend: **Done**, **Next**, **Planned**, **Deferred** (decided to postpon
 | M2b | Authentication, RBAC, audit events | Done |
 | M2c | Datasets and secure upload | Done |
 | M2d | Ingestion (Polars + exact Python parsing), job worker, import | In progress |
-| M3 | Temporal multigraph engine and graph/temporal APIs | Planned |
+| M3a | Pure temporal multigraph engine (windows, summary, reachability, paths, neighbourhood, activity) | In progress |
+| M3b | Graph read APIs (list, summary, nodes, edges, subgraph) | Planned |
+| M3c | Temporal APIs (temporal view, paths, reachability) | Planned |
 | M4-M6 | Frontend explorer, temporal UI, candidates, hardening | Planned |
 
 ## Tracked follow-ups (decided to do later)

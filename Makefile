@@ -102,6 +102,14 @@ db-up:
 test-backend: db-up
 	cd backend && uv run pytest
 
+# Quick loop while coding: unit tests only (about 15 s), no database needed.
+test-fast:
+	cd backend && uv run pytest tests/unit -q
+
+# Thorough property tests (what CI runs).
+test-thorough: db-up
+	cd backend && HYPOTHESIS_PROFILE=ci uv run pytest
+
 test-frontend:
 	cd frontend && npm test
 

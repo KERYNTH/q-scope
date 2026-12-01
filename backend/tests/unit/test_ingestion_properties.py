@@ -24,7 +24,7 @@ HEADER = [
     "timestamp",
 ]
 
-SLOW_OK = settings(max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+SLOW_OK = settings(suppress_health_check=[HealthCheck.too_slow])
 
 
 # ---- exact amounts ---------------------------------------------------------------------------
@@ -34,13 +34,11 @@ valid_amounts = st.decimals(
 )
 
 
-@settings(max_examples=500, deadline=None)
 @given(valid_amounts)
 def test_every_representable_amount_round_trips_exactly(amount: Decimal) -> None:
     assert parse_amount(format(amount, "f")) == amount
 
 
-@settings(max_examples=300, deadline=None)
 @given(valid_amounts, st.integers(min_value=1, max_value=9))
 def test_a_nonzero_fifth_decimal_is_always_rejected_never_rounded(
     amount: Decimal, digit: int
@@ -50,13 +48,11 @@ def test_a_nonzero_fifth_decimal_is_always_rejected_never_rounded(
         parse_amount(text)
 
 
-@settings(max_examples=300, deadline=None)
 @given(valid_amounts)
 def test_trailing_zeros_beyond_four_places_change_nothing(amount: Decimal) -> None:
     assert parse_amount(format(amount, "f") + "000") == amount
 
 
-@settings(max_examples=300, deadline=None)
 @given(st.text(max_size=30))
 def test_amount_parsing_never_crashes_and_only_returns_exact_non_negative_values(text: str) -> None:
     try:
@@ -74,7 +70,6 @@ aware_datetimes = st.datetimes(
 )
 
 
-@settings(max_examples=300, deadline=None)
 @given(aware_datetimes)
 def test_any_timezone_aware_timestamp_maps_to_the_same_utc_instant(moment: datetime) -> None:
     parsed = parse_timestamp(moment.isoformat(), "assume_utc")
@@ -84,13 +79,11 @@ def test_any_timezone_aware_timestamp_maps_to_the_same_utc_instant(moment: datet
     assert parsed.utcoffset() == timedelta(0)
 
 
-@settings(max_examples=200, deadline=None)
 @given(st.datetimes(min_value=datetime(1901, 1, 1), max_value=datetime(2199, 12, 31)))
 def test_naive_timestamps_are_read_as_utc(moment: datetime) -> None:
     assert parse_timestamp(moment.isoformat(), "assume_utc") == moment.replace(tzinfo=UTC)
 
 
-@settings(max_examples=300, deadline=None)
 @given(st.text(max_size=40))
 def test_timestamp_parsing_never_crashes(text: str) -> None:
     try:
