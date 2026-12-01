@@ -1,0 +1,4 @@
+name: window_end
+in: query
+description: Exclusive upper bound.
+schema: {type: string, format: date-time}

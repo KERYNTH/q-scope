@@ -1,0 +1,39 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: Bounded paths between two accounts
+  operationId: find_graph_paths
+  parameters:
+    - name: from_account
+      in: query
+      required: true
+      schema: {type: string}
+    - name: to_account
+      in: query
+      required: true
+      schema: {type: string}
+    - name: temporal_mode
+      in: query
+      description: static ignores timestamps; time_respecting enforces ordering.
+      schema: {type: string, enum: [static, time_respecting], default: time_respecting}
+    - name: ordering
+      in: query
+      description: Only for time_respecting.
+      schema: {type: string, enum: [strict, non_strict], default: strict}
+    - name: maximum_hops
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 6, default: 4}
+    - name: maximum_paths_returned
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+    - {$ref: '../../components/parameters/WindowStart.yaml'}
+    - {$ref: '../../components/parameters/WindowEnd.yaml'}
+  responses:
+    '200':
+      description: Paths (each a list of edges)
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/PathsResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}

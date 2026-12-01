@@ -1,0 +1,11 @@
+get:
+  tags: [auth]
+  summary: Current user profile
+  operationId: get_current_user
+  responses:
+    '200':
+      description: Current user
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/auth/UserResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}

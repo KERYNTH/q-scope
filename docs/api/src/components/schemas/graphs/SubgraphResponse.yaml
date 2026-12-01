@@ -1,0 +1,12 @@
+type: object
+required: [nodes, edges, is_truncated]
+properties:
+  nodes:
+    type: array
+    items: {$ref: 'NodeRecord.yaml'}
+  edges:
+    type: array
+    items: {$ref: 'EdgeRecord.yaml'}
+  is_truncated:
+    type: boolean
+    description: True when maximum_nodes_returned cut the result

@@ -1,4 +1,5 @@
-"""The implemented API must be a subset of the approved contract (docs/api/openapi.yaml).
+"""The implemented API must be a subset of the approved contract (docs/api/openapi.yaml,
+generated from docs/api/src/ by `make api-bundle`).
 
 At M3 completion this becomes an equality check.
 """

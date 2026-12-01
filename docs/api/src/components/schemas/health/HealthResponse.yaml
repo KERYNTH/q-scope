@@ -1,0 +1,6 @@
+type: object
+required: [status, database]
+properties:
+  status: {type: string, enum: [ok]}
+  database: {type: string, enum: [reachable]}
+  version: {type: string}

@@ -1,0 +1,8 @@
+type: object
+required: [bucket_start, transaction_count, total_amount_by_currency]
+properties:
+  bucket_start: {type: string, format: date-time}
+  transaction_count: {type: integer}
+  total_amount_by_currency:
+    type: object
+    additionalProperties: {type: string}

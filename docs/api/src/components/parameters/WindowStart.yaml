@@ -1,0 +1,4 @@
+name: window_start
+in: query
+description: Inclusive lower bound.
+schema: {type: string, format: date-time}

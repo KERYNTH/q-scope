@@ -1,0 +1,9 @@
+# Lint rules for the API contract. Warnings are treated as errors (recommended-strict).
+extends:
+  - recommended-strict
+
+rules:
+  # Internal research prototype: no published licence on the API description.
+  info-license: off
+  # /health is a liveness probe with nothing the client can get wrong (only 200 or 503).
+  operation-4xx-response: off

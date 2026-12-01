@@ -1,0 +1,27 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: Temporal reachability from a source account
+  operationId: get_temporal_reachability
+  parameters:
+    - name: source_account
+      in: query
+      required: true
+      schema: {type: string}
+    - name: ordering
+      in: query
+      schema: {type: string, enum: [strict, non_strict], default: strict}
+    - {$ref: '../../components/parameters/WindowStart.yaml'}
+    - {$ref: '../../components/parameters/WindowEnd.yaml'}
+    - name: maximum_accounts_returned
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 5000, default: 1000}
+  responses:
+    '200':
+      description: Reachable accounts with earliest arrival time
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/ReachabilityResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}

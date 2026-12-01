@@ -1,0 +1,13 @@
+type: object
+required: [job_id, dataset_id, status, created_at]
+properties:
+  job_id: {type: string, format: uuid}
+  dataset_id: {type: string, format: uuid}
+  status: {type: string, enum: [queued, running, succeeded, failed]}
+  started_at: {type: [string, 'null'], format: date-time}
+  finished_at: {type: [string, 'null'], format: date-time}
+  accepted_transaction_count: {type: [integer, 'null']}
+  rejected_row_count: {type: [integer, 'null']}
+  failure_message: {type: [string, 'null']}
+  resulting_graph_id: {type: [string, 'null'], format: uuid}
+  created_at: {type: string, format: date-time}

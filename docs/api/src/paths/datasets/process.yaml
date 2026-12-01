@@ -1,0 +1,21 @@
+parameters:
+  - {$ref: '../../components/parameters/DatasetId.yaml'}
+post:
+  tags: [datasets, jobs]
+  summary: Queue import and graph construction (owner or admin)
+  operationId: start_dataset_processing
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema: {$ref: '../../components/schemas/datasets/ProcessDatasetRequest.yaml'}
+  responses:
+    '202':
+      description: Job queued
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/jobs/JobResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '403': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
+    '409': {$ref: '../../components/responses/Problem.yaml'}

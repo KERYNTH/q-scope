@@ -1,0 +1,13 @@
+type: object
+required: [paths, is_truncated]
+properties:
+  paths:
+    type: array
+    items:
+      type: object
+      required: [edges]
+      properties:
+        edges:
+          type: array
+          items: {$ref: 'EdgeRecord.yaml'}
+  is_truncated: {type: boolean}

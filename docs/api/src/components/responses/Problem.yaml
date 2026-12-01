@@ -1,0 +1,4 @@
+description: Error (RFC 9457). See ProblemDetails.error_code for the stable code.
+content:
+  application/problem+json:
+    schema: {$ref: '../schemas/common/ProblemDetails.yaml'}

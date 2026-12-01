@@ -1,0 +1,6 @@
+type: object
+required: [user_id, email, role]
+properties:
+  user_id: {type: string, format: uuid}
+  email: {type: string}
+  role: {$ref: 'Role.yaml'}

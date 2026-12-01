@@ -1,0 +1,6 @@
+type: object
+required: [access_token, token_type, expires_in_seconds]
+properties:
+  access_token: {type: string}
+  token_type: {type: string, enum: [bearer]}
+  expires_in_seconds: {type: integer}

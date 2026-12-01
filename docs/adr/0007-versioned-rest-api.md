@@ -15,5 +15,8 @@ Frontend and backend evolve separately; research reproducibility benefits from a
 ## Alternatives
 GraphQL (flexible, but harder caps and authz per field), code-first OpenAPI (contract drifts silently).
 
+## Layout (updated after M2b)
+The contract is split into per-resource files under `docs/api/src/` and bundled by Redocly CLI (pinned in `docs/api/package.json`) into the single committed `docs/api/openapi.yaml` that the backend contract test and the frontend type generator read. Lint is strict, and CI fails when the bundle is stale. Details: `docs/api/README.md`.
+
 ## Consequences
 + Clear interface, generated clients, testable. − Contract edits are a deliberate, reviewed step.

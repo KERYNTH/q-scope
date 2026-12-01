@@ -1,0 +1,19 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: Accounts with degrees
+  operationId: list_graph_nodes
+  parameters:
+    - {$ref: '../../components/parameters/PageNumber.yaml'}
+    - {$ref: '../../components/parameters/PageSize.yaml'}
+    - {$ref: '../../components/parameters/WindowStart.yaml'}
+    - {$ref: '../../components/parameters/WindowEnd.yaml'}
+  responses:
+    '200':
+      description: Page of nodes
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/NodePage.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}

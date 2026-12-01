@@ -1,0 +1,32 @@
+parameters:
+  - {$ref: '../../components/parameters/DatasetId.yaml'}
+post:
+  tags: [datasets]
+  summary: Upload the CSV file for a dataset (owner or admin)
+  description: Max size and row limits are configuration values reported by the 413/422 problem details. Content is sniffed, not trusted by extension.
+  operationId: upload_dataset_file
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          required: [file]
+          properties:
+            file: {type: string, format: binary}
+            column_mapping:
+              type: string
+              description: JSON-encoded ColumnMapping; defaults to identity mapping of canonical column names.
+  responses:
+    '200':
+      description: File stored
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/datasets/DatasetResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '403': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
+    '409': {$ref: '../../components/responses/Problem.yaml'}
+    '413': {$ref: '../../components/responses/Problem.yaml'}
+    '415': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}

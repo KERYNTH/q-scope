@@ -1,0 +1,27 @@
+parameters:
+  - {$ref: '../../components/parameters/GraphId.yaml'}
+get:
+  tags: [graphs]
+  summary: Bounded neighbourhood of an account
+  operationId: get_graph_subgraph
+  parameters:
+    - name: center_account
+      in: query
+      required: true
+      schema: {type: string}
+    - name: hop_count
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 3, default: 1}
+    - name: maximum_nodes_returned
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 2000, default: 500}
+    - {$ref: '../../components/parameters/WindowStart.yaml'}
+    - {$ref: '../../components/parameters/WindowEnd.yaml'}
+  responses:
+    '200':
+      description: Subgraph, with truncation flag
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/graphs/SubgraphResponse.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}

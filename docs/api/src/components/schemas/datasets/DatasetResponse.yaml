@@ -1,0 +1,11 @@
+type: object
+required: [dataset_id, name, version_number, status, owner_user_id, created_at]
+properties:
+  dataset_id: {type: string, format: uuid}
+  owner_user_id: {type: string, format: uuid}
+  name: {type: string}
+  version_number: {type: integer}
+  status: {type: string, enum: [created, uploaded, processing, ready, failed]}
+  original_file_name: {type: [string, 'null']}
+  source_file_sha256: {type: [string, 'null']}
+  created_at: {type: string, format: date-time}
