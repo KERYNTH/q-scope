@@ -18,11 +18,11 @@ class InvalidProcessingOptionsError(ValueError):
 
 @dataclass(frozen=True)
 class ProcessingOptions:
-    # Rows whose source and destination account are equal are rejected (open question U6).
+    # Rows whose source and destination account are equal are rejected.
     self_transfer_policy: str = "reject"
-    # Amounts keep their own currency; nothing is converted (open question U3).
+    # Amounts keep their own currency; nothing is converted.
     currency_policy: str = "store_only"
-    # Timestamps without a timezone are read as UTC and the original text is kept (U8).
+    # Timestamps without a timezone are read as UTC and the original text is kept.
     naive_timestamp_policy: str = "assume_utc"
 
     @classmethod

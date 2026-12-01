@@ -1,6 +1,6 @@
 """Dataset use cases: create, list, read, securely upload a file for, and delete datasets.
 
-Authorisation rules (shared workspace, open question U5):
+Authorisation rules (shared workspace):
 - Anyone authenticated may read datasets.
 - Only admins and researchers may create datasets, and only the owner or an admin may upload to
   or delete a dataset. These rules are enforced here, not only in the router.
@@ -189,7 +189,7 @@ class DatasetService:
         self._database_session.commit()
 
         # Remove the file only after the rows are gone. If this fails the file is an
-        # unreferenced orphan (harmless; cleanup tracked in docs/roadmap.md).
+        # unreferenced orphan (harmless; a scheduled cleanup is a known follow-up).
         if storage_key:
             try:
                 self._file_storage.delete(storage_key)

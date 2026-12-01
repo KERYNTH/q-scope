@@ -9,5 +9,5 @@ Small, hand-written, synthetic CSV files. No real data.
 | `transactions_column_aliases.csv` | Different column names; needs a `column_mapping` on upload. `kind` maps to `transaction_type`; `branch` is an extra column. |
 | `transactions_temporal_cases.csv` | Eight rows built so the temporal answers are known by reasoning: A to B on day 5 but B to C on day 3 (C is reachable statically, not in time); B to D and D to E at the same instant (E is reachable only in non-strict mode); and a cycle F to G, G to F, F to G, G to H (a walk may loop, a simple path may not). Used by `tests/integration/test_temporal_api.py`. |
 
-AMLSim: its default output file names and columns are not verified yet (see `docs/open_questions.md`,
-U4), so no AMLSim data is committed. The `column_mapping` feature is how its files will be adapted.
+AMLSim: its default output file names and columns are not verified yet (its licence and label meanings
+still need checking), so no AMLSim data is committed. The `column_mapping` feature is how its files will be adapted.
