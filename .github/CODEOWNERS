@@ -1,0 +1,12 @@
+# Every pull request needs an approving review from a code owner (keep owners admins).
+# The last matching line wins. Main admin = the `*` line; the review automation always requests them.
+*                       @UTSAVS26
+
+# Area admins: uncomment a line and set the handles (space-separated; any one can approve).
+# /backend/             @backend-admin
+# /frontend/            @frontend-admin
+# /docs/api/            @api-admin
+# /docs/                @docs-admin
+# /research/            @research-admin
+# /infrastructure/      @infra-admin
+# /scripts/             @infra-admin

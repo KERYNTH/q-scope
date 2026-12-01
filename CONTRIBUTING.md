@@ -33,6 +33,7 @@ Q-Scope uses release branches. The full commands are in [docs/git_workflow.md](d
 - Each release has a branch `release/<version>-<label>`; work for that release is merged there first.
 - Make your branch from the release branch the maintainers point you to (ask in the issue if unsure) and open the pull request against it, not against `main`.
 - One pull request does one thing. Keep it small enough to review.
+- **Every pull request needs at least one approving review from a repository admin** (a code owner listed in `.github/CODEOWNERS`) before it can be merged. You cannot approve your own pull request, and new commits after an approval require a fresh approval.
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
 
 ## Before you push
