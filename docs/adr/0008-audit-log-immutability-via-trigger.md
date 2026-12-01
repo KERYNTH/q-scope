@@ -1,6 +1,6 @@
 # ADR-0008: Audit log immutability via database trigger
 
-**Status:** Accepted (M2a). Follow-up: separate database roles (U9).
+**Status:** Accepted (M2a). Follow-up: separate database roles.
 
 ## Context
 `docs/security.md` requires the audit log to be append-only from the application's point of view and protected against alteration. Application code could in principle issue UPDATE or DELETE, and developers or future bugs could too.
@@ -11,11 +11,11 @@
 - Test cleanup is the only place that disables the triggers (`ALTER TABLE ... DISABLE TRIGGER USER`), inside one transaction, against the dedicated test database.
 
 ## Alternatives
-- **Separate roles now** (migration user owns tables; application user has INSERT/SELECT only on `audit_logs`): stronger because a compromised application cannot drop a trigger, but needs role provisioning, a second credential and compose/CI changes. Deferred, not rejected: tracked as U9 and scheduled for the hardening step.
+- **Separate roles now** (migration user owns tables; application user has INSERT/SELECT only on `audit_logs`): stronger because a compromised application cannot drop a trigger, but needs role provisioning, a second credential and compose/CI changes. Deferred, not rejected: scheduled for the hardening step.
 - **Application-level convention only:** no technical enforcement; rejected.
 - **External log shipping / WORM storage:** appropriate for production, out of scope for v0.1.
 
 ## Consequences
 + Immediate, tested protection against accidental or buggy modification.
-- A privileged database user can still drop the trigger, so this does not defend against a malicious superuser. That is why U9 stays open.
+- A privileged database user can still drop the trigger, so this does not defend against a malicious superuser. That is why separate database roles remain a follow-up.
 - Migrations or maintenance that need to delete audit rows must be a deliberate, reviewed exception.

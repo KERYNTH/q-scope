@@ -3,7 +3,7 @@
 Status: draft. Definitions are the project's working formalisation, not new results.
 
 ## Definition
-A **transaction multigraph** is G = (V, E, src, dst) with finite vertex set V (accounts), finite edge set E (transactions), and maps src, dst : E → V. Parallel edges (same src, dst) and, in general, self-loops are allowed by the model; v0.1 rejects self-loops at ingestion (open question U6).
+A **transaction multigraph** is G = (V, E, src, dst) with finite vertex set V (accounts), finite edge set E (transactions), and maps src, dst : E → V. Parallel edges (same src, dst) and, in general, self-loops are allowed by the model; v0.1 rejects self-loops at ingestion.
 
 Edge attributes: amount a : E → ℚ≥0, currency c : E → ISO-4217 codes, timestamp t : E → UTC instants, identity id : E → source transaction ids (injective within a dataset).
 
