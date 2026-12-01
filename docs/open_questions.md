@@ -3,7 +3,7 @@
 | ID | Question | Needed by | Default until resolved |
 |---|---|---|---|
 | U1 | Is diversity defined by evidence overlap (shared transactions/accounts) or structural similarity? | Topic 3 | Not implemented |
-| U2 | Strict vs non-strict ordering for time-respecting paths; tie handling for coarse timestamps | M3 | `strict`, explicit request parameter |
+| U2 | Strict vs non-strict ordering for time-respecting paths; tie handling for coarse timestamps | M3 | `strict`, explicit request parameter. Decided in M3: `ordering` (`strict`/`non_strict`) and `path_kind` (`simple`/`walk`) are request parameters; `temporal_mode=static` ignores time. |
 | U3 | Multi-currency handling | M2 | Store currency; no conversion; amounts compared only within a currency |
 | U4 | IBM AMLSim: exact version, licence, label semantics, column mapping | M2 | Hand-built synthetic fixture until verified |
 | U5 | Sharing model (workspaces/ACLs) | M2 | Single shared workspace: everyone authenticated can read all datasets; creating needs admin/researcher; upload/delete needs owner or admin (403 otherwise, audited). Implemented in M2c. |

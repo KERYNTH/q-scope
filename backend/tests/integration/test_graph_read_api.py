@@ -1,16 +1,12 @@
 """Graph read endpoints: every answer is compared with numbers computed from the source CSV."""
 
-import csv
 import uuid
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, datetime
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -20,66 +16,10 @@ from app.graph.subgraph import extract_neighbourhood
 from app.graph.summary import compute_graph_summary
 from tests.api_helpers import bearer, token_for
 from tests.factories import create_user_with_password
-from tests.pipeline_helpers import FIXTURES, Pipeline, fixture_bytes
+from tests.graph_api_helpers import EDGES, ImportedGraph, iso, oracle_instant
+from tests.pipeline_helpers import Pipeline, fixture_bytes
 
 ClientFactory = Callable[..., TestClient]
-
-
-def oracle_instant(text: str) -> datetime:
-    """Independent expectation: stdlib ISO parsing, naive means UTC."""
-    moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    return (moment if moment.tzinfo else moment.replace(tzinfo=UTC)).astimezone(UTC)
-
-
-def csv_edges() -> list[TemporalEdge]:
-    with (FIXTURES / "transactions_small_valid.csv").open(newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    return sorted(
-        (
-            TemporalEdge(
-                row["transaction_id"],
-                row["source_account"],
-                row["destination_account"],
-                Decimal(row["amount"]),
-                row["currency"],
-                oracle_instant(row["timestamp"]),
-            )
-            for row in rows
-        ),
-        key=lambda edge: (edge.occurred_at, edge.source_transaction_id),
-    )
-
-
-def iso(moment: datetime) -> str:
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-@dataclass
-class ImportedGraph:
-    pipeline: Pipeline
-    graph_id: str
-    dataset_id: uuid.UUID
-
-    def get(self, suffix: str = "", **params: Any) -> httpx.Response:
-        return self.pipeline.client.get(
-            f"/api/v1/graphs/{self.graph_id}{suffix}", headers=self.pipeline.headers, params=params
-        )
-
-    def ok(self, suffix: str = "", **params: Any) -> dict[str, Any]:
-        response = self.get(suffix, **params)
-        assert response.status_code == 200, response.text
-        body: dict[str, Any] = response.json()
-        return body
-
-    def all_pages(self, suffix: str, page_size: int = 7, **params: Any) -> list[dict[str, Any]]:
-        items: list[dict[str, Any]] = []
-        page_number = 1
-        while True:
-            body = self.ok(suffix, page_number=page_number, page_size=page_size, **params)
-            items.extend(body["items"])
-            if len(items) >= body["page"]["total_item_count"]:
-                return items
-            page_number += 1
 
 
 @pytest.fixture
@@ -92,9 +32,6 @@ def imported(pipeline: Pipeline) -> ImportedGraph:
     dataset_id, job = pipeline.upload_and_run(fixture_bytes("transactions_small_valid.csv"))
     assert job["status"] == "succeeded"
     return ImportedGraph(pipeline, job["resulting_graph_id"], dataset_id)
-
-
-EDGES = csv_edges()
 
 
 # ---- graph records -----------------------------------------------------------------------------

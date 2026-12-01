@@ -91,7 +91,7 @@ sequenceDiagram
 
 The database is the source of truth. A graph is a versioned *recipe* (`graphs.construction_config`) over a dataset. Bounded queries (window, neighbourhood, path) are executed server-side; the browser never receives the full dataset. NetworkX graphs are built per request from SQL results for bounded subsets (M3), with hard caps on returned nodes/edges (see OpenAPI `limits`). Caching and optimised representations are deferred until profiling justifies them.
 
-**As built in M3b:** lists, edge pages and account degrees are answered by SQL (`GraphQueryRepository`). Questions that need an algorithm (summary components, neighbourhood) load only the edges in the requested window into memory and call the pure `graph` module; if the window holds more than `QSCOPE_MAX_EDGES_LOADED_FOR_ANALYSIS` (default 200,000) transactions the answer is `422 QUERY_LIMIT_EXCEEDED` with advice to narrow the window, never a partial result. Window bounds must carry a timezone; an empty or reversed window is `422 VALIDATION_FAILED`. Any authenticated role may read graphs (shared workspace, U5).
+**As built in M3 (ADR-0011):** lists, edge pages, account degrees and activity histograms are answered by SQL (`GraphQueryRepository`). Questions that need an algorithm (summary components, neighbourhood, reachability, paths) load only the edges in the requested window into memory and call the pure `graph` module; if the window holds more than `QSCOPE_MAX_EDGES_LOADED_FOR_ANALYSIS` (default 200,000) transactions the answer is `422 QUERY_LIMIT_EXCEEDED` with advice to narrow the window, never a partial result. Window bounds must carry a timezone; an empty or reversed window is `422 VALIDATION_FAILED`. Any authenticated role may read graphs (shared workspace, U5).
 
 ## 6. Cross-cutting concerns
 
@@ -111,4 +111,4 @@ The database is the source of truth. A graph is a versioned *recipe* (`graphs.co
 
 ## 8. Decision index
 
-ADR-0001 modular monolith · 0002 Postgres source of truth · 0003 event-based temporal multigraph · 0004 Postgres job queue · 0005 first-party JWT · 0006 NetworkX · 0007 versioned REST · 0008 audit-log immutability via trigger · 0009 authenticate before reading upload bodies · 0010 hybrid ingestion.
+ADR-0001 modular monolith · 0002 Postgres source of truth · 0003 event-based temporal multigraph · 0004 Postgres job queue · 0005 first-party JWT · 0006 NetworkX · 0007 versioned REST · 0008 audit-log immutability via trigger · 0009 authenticate before reading upload bodies · 0010 hybrid ingestion · 0011 bounded in-memory graph algorithms.

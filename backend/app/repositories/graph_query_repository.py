@@ -11,7 +11,8 @@ from typing import Any
 from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.orm import Session
 
-from app.graph.models import TemporalEdge
+from app.graph.activity import ActivityBucket
+from app.graph.models import ActivityBucketSize, TemporalEdge
 from app.graph.summary import AccountDegree
 from app.models import Account, Transaction
 
@@ -66,6 +67,52 @@ class GraphQueryRepository:
         statement = _edge_select(dataset_id, window_start, window_end).limit(maximum_edges + 1)
         rows = self._database_session.execute(statement).all()
         return [_to_edge(row) for row in rows[:maximum_edges]], len(rows) > maximum_edges
+
+    # ---- activity over time ------------------------------------------------------------------
+
+    def count_activity_buckets(
+        self,
+        dataset_id: uuid.UUID,
+        *,
+        window_start: datetime | None,
+        window_end: datetime | None,
+        bucket_size: ActivityBucketSize,
+    ) -> int:
+        """Number of non-empty UTC buckets in the window."""
+        bucket = _utc_bucket(bucket_size)
+        statement = select(func.count(bucket.distinct())).where(
+            *_window_conditions(dataset_id, window_start, window_end)
+        )
+        return self._database_session.scalar(statement) or 0
+
+    def list_activity_buckets(
+        self,
+        dataset_id: uuid.UUID,
+        *,
+        window_start: datetime | None,
+        window_end: datetime | None,
+        bucket_size: ActivityBucketSize,
+    ) -> list[ActivityBucket]:
+        """Non-empty UTC buckets in time order; money totals are kept per currency."""
+        bucket = _utc_bucket(bucket_size)
+        statement = (
+            select(
+                bucket.label("bucket_start"),
+                Transaction.currency,
+                func.count().label("transaction_count"),
+                func.sum(Transaction.amount).label("total_amount"),
+            )
+            .where(*_window_conditions(dataset_id, window_start, window_end))
+            .group_by(bucket, Transaction.currency)
+            .order_by(bucket, Transaction.currency)
+        )
+        counts: dict[datetime, int] = {}
+        totals: dict[datetime, dict[str, Decimal]] = {}
+        rows = self._database_session.execute(statement).all()
+        for bucket_start, currency, transaction_count, total_amount in rows:
+            counts[bucket_start] = counts.get(bucket_start, 0) + int(transaction_count)
+            totals.setdefault(bucket_start, {})[currency] = Decimal(total_amount)
+        return [ActivityBucket(start, counts[start], totals[start]) for start in sorted(counts)]
 
     # ---- accounts ----------------------------------------------------------------------------
 
@@ -129,6 +176,16 @@ class GraphQueryRepository:
         return [AccountDegree(account, int(into), int(out)) for account, into, out in rows], (
             total or 0
         )
+
+
+def _utc_bucket(bucket_size: ActivityBucketSize) -> ColumnElement[datetime]:
+    """Start of the UTC bucket containing occurred_at, as a timezone-aware instant.
+
+    Postgres truncates `timestamp without time zone` as written, so the value is first expressed
+    in UTC; weeks start on Monday. This must agree with `graph.activity.bucket_start_for`.
+    """
+    utc_wall_clock = func.timezone("UTC", Transaction.occurred_at)
+    return func.timezone("UTC", func.date_trunc(bucket_size.value, utc_wall_clock))
 
 
 def _window_conditions(
