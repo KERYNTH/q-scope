@@ -8,8 +8,8 @@ Status legend: **Done**, **Next**, **Planned**, **Deferred** (decided to postpon
 | M0 | Design documents, API contract, ADRs | Done |
 | M1 | Foundation: backend, frontend shell, compose, CI | Done |
 | M2a | Database schema, migrations, audit-log triggers | Done |
-| M2b | Authentication, RBAC, audit events | In progress |
-| M2c | Datasets and secure upload | Planned |
+| M2b | Authentication, RBAC, audit events | Done |
+| M2c | Datasets and secure upload | In progress |
 | M2d | Ingestion (Polars + exact Python parsing), job worker, import | Planned |
 | M3 | Temporal multigraph engine and graph/temporal APIs | Planned |
 | M4-M6 | Frontend explorer, temporal UI, candidates, hardening | Planned |
@@ -23,4 +23,6 @@ Status legend: **Done**, **Next**, **Planned**, **Deferred** (decided to postpon
 | Confirm Argon2id parameters against current OWASP/RFC 9106 guidance | Library defaults are acceptable for development | M2b / M6 | U10 |
 | Verify IBM AMLSim licence file, output columns and labels; add a mapping | Secondary sources report Apache-2.0; file names and columns unverified | After M2d, once a sample is generated | U4 |
 | Hosted identity provider (OIDC) | First-party JWT is simpler for v0.1 | Before any real deployment | ADR-0005 |
+| Clean up stale partial uploads (storage `incoming/*.part`) and orphaned stored files (left if file removal fails after a dataset delete) | Rare, harmless, and unreferenced; needs a scheduled job | M6 hardening | ADR-0009 |
+| Virus/malware scanning of uploaded files | Files are never executed or opened by other software in v0.1 | Before sharing data across users beyond this workspace | docs/security.md |
 | Multi-currency handling | Currency is stored, not converted | Before comparing amounts across currencies | U3 |

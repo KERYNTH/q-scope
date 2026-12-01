@@ -13,7 +13,8 @@ COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./
 
-RUN useradd --system --no-create-home qscope && chown -R qscope /srv/backend
+# /srv/storage holds uploaded files; it is mounted as a named volume that inherits this owner.
+RUN useradd --system --no-create-home qscope && mkdir -p /srv/storage && chown -R qscope /srv/backend /srv/storage
 USER qscope
 
 ENV PATH="/srv/backend/.venv/bin:$PATH"

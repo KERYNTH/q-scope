@@ -11,6 +11,8 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_database_session
 from app.core.errors import ApplicationError, ErrorCode
 from app.repositories.audit_log_repository import AuditLogRepository
+from app.repositories.dataset_repository import DatasetRepository
+from app.repositories.processing_job_repository import ProcessingJobRepository
 from app.repositories.user_repository import UserRepository
 from app.services.audit_service import AuditService
 from app.services.authentication_service import (
@@ -18,6 +20,8 @@ from app.services.authentication_service import (
     AuthenticationService,
     missing_credentials_error,
 )
+from app.services.dataset_service import DatasetService
+from app.storage.local_file_storage import FileStorage, LocalFileStorage
 
 # auto_error=False so a missing header becomes our problem+json 401 (not FastAPI's default 403).
 bearer_scheme = HTTPBearer(auto_error=False, description="Access token from POST /auth/login")
@@ -82,3 +86,25 @@ def require_role(*allowed_roles: str) -> Callable[..., AuthenticatedUser]:
         return current_user
 
     return check_role
+
+
+WriterUser = Annotated[AuthenticatedUser, Depends(require_role("admin", "researcher"))]
+
+
+def get_file_storage(settings: AppSettings) -> FileStorage:
+    return LocalFileStorage(settings.storage_root)
+
+
+def get_dataset_service(
+    database_session: DatabaseSession,
+    settings: AppSettings,
+    file_storage: Annotated[FileStorage, Depends(get_file_storage)],
+) -> DatasetService:
+    return DatasetService(
+        database_session=database_session,
+        dataset_repository=DatasetRepository(database_session),
+        processing_job_repository=ProcessingJobRepository(database_session),
+        audit_service=AuditService(AuditLogRepository(database_session)),
+        file_storage=file_storage,
+        settings=settings,
+    )

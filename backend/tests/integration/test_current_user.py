@@ -9,18 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.security import create_access_token
+from tests.api_helpers import bearer, token_for
 from tests.factories import create_user_with_password
 
 ME_URL = "/api/v1/auth/me"
-
-
-def bearer(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
-
-
-def token_for(user_id: uuid.UUID, **kwargs: datetime) -> str:
-    return create_access_token(user_id, get_settings(), **kwargs).token
 
 
 def test_valid_token_returns_the_user(api_client: TestClient, database_session: Session) -> None:

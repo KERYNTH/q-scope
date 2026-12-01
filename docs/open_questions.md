@@ -6,7 +6,7 @@
 | U2 | Strict vs non-strict ordering for time-respecting paths; tie handling for coarse timestamps | M3 | `strict`, explicit request parameter |
 | U3 | Multi-currency handling | M2 | Store currency; no conversion; amounts compared only within a currency |
 | U4 | IBM AMLSim: exact version, licence, label semantics, column mapping | M2 | Hand-built synthetic fixture until verified |
-| U5 | Sharing model (workspaces/ACLs) | M2 | Single shared workspace; writes owner/admin only |
+| U5 | Sharing model (workspaces/ACLs) | M2 | Single shared workspace: everyone authenticated can read all datasets; creating needs admin/researcher; upload/delete needs owner or admin (403 otherwise, audited). Implemented in M2c. |
 | U6 | Self-transfers (source = destination) | M2 | Rejected with `SELF_TRANSFER` validation error and reported |
 | U7 | Refresh tokens / session revocation | hardening | 15-minute access tokens, re-login |
 | U8 | Timestamps without a timezone (e.g. `2020-03-01`, `2020-03-01 10:00:00`) | M2d | Interpreted as UTC; original text kept in `original_timestamp_text`; policy `naive_timestamp_policy=assume_utc` recorded in the graph's `construction_config`. Revisit if a dataset's real timezone is known. |

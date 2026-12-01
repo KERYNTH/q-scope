@@ -13,8 +13,8 @@ from app.api.dependencies import require_role
 from app.main import create_application
 from app.models import AuditLog
 from app.services.authentication_service import AuthenticatedUser
+from tests.api_helpers import bearer, token_for
 from tests.factories import create_user_with_password
-from tests.integration.test_current_user import bearer, token_for
 
 PUBLIC_ROUTES = {("GET", "/api/v1/health"), ("POST", "/api/v1/auth/login")}
 IGNORED_METHODS = {"HEAD", "OPTIONS"}

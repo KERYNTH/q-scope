@@ -20,6 +20,7 @@ class ErrorCode(StrEnum):
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
     VALIDATION_FAILED = "VALIDATION_FAILED"
     FILE_TOO_LARGE = "FILE_TOO_LARGE"
+    REQUEST_TOO_LARGE = "REQUEST_TOO_LARGE"
     UNSUPPORTED_FILE_TYPE = "UNSUPPORTED_FILE_TYPE"
     DATASET_STATE_CONFLICT = "DATASET_STATE_CONFLICT"
     JOB_ALREADY_ACTIVE = "JOB_ALREADY_ACTIVE"
@@ -39,6 +40,7 @@ class ApplicationError(Exception):
         title: str,
         detail: str | None = None,
         headers: dict[str, str] | None = None,
+        invalid_fields: list[dict[str, str]] | None = None,
     ) -> None:
         super().__init__(title)
         self.status_code = status_code
@@ -46,9 +48,11 @@ class ApplicationError(Exception):
         self.title = title
         self.detail = detail
         self.headers = headers
+        self.invalid_fields = invalid_fields
 
 
 _DEFAULT_CODE_BY_STATUS = {
+    400: ErrorCode.VALIDATION_FAILED,
     401: ErrorCode.AUTHENTICATION_FAILED,
     403: ErrorCode.PERMISSION_DENIED,
     404: ErrorCode.RESOURCE_NOT_FOUND,
@@ -92,7 +96,12 @@ def register_exception_handlers(application: FastAPI) -> None:
     @application.exception_handler(ApplicationError)
     async def handle_application_error(_: Request, error: ApplicationError) -> JSONResponse:
         return build_problem_response(
-            error.status_code, error.error_code, error.title, error.detail, headers=error.headers
+            error.status_code,
+            error.error_code,
+            error.title,
+            error.detail,
+            invalid_fields=error.invalid_fields,
+            headers=error.headers,
         )
 
     @application.exception_handler(StarletteHTTPException)
