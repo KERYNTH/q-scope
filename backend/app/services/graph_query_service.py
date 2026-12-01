@@ -1,6 +1,6 @@
 """Read-only graph use cases: browse a graph's records, edges, accounts and neighbourhoods.
 
-Anyone authenticated may read graphs (shared workspace, open question U5). Bounded questions are
+Anyone authenticated may read graphs (shared workspace). Bounded questions are
 answered by SQL; questions that need an algorithm load only the edges inside the requested window
 into memory, and are refused when that would exceed `max_edges_loaded_for_analysis`.
 """

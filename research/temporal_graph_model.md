@@ -1,6 +1,6 @@
 # Temporal graph model (Topic 2) and its code identifiers
 
-Status: draft. Strictness choices are explicit parameters (open question U2).
+Status: draft. Strictness choices are explicit parameters.
 
 ## Event stream
 G_T = (V, 𝓔) with events e_i = (u_i, v_i, a_i, t_i, c_i), i.e. a transaction multigraph with t : E → time.

@@ -1,6 +1,6 @@
 """Who may change a dataset. One policy, used by every service that modifies datasets.
 
-Shared workspace (open question U5): everyone authenticated can read; admins and researchers
+Shared workspace: everyone authenticated can read; admins and researchers
 can create; changing an existing dataset additionally needs to be its owner or an admin.
 """
 

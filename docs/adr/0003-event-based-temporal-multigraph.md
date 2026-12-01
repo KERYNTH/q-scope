@@ -10,7 +10,7 @@ Topics 1–2 define G_T = (V, E) with events e_i = (u_i, v_i, a_i, t_i, c_i). Re
 - Parallel edges are preserved; each edge keeps its transaction identity.
 - Aggregated "visual" edges are a presentation concern only and always expose their underlying transaction ids.
 - Time windows are half-open `[window_start, window_end)`.
-- Time-respecting paths default to **strictly** increasing timestamps; the strictness is an explicit request parameter (open question U2).
+- Time-respecting paths default to **strictly** increasing timestamps; the strictness is an explicit request parameter.
 
 ## Alternatives
 - Snapshot sequence: loses event identity and ordering within a snapshot.

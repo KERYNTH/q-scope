@@ -9,7 +9,7 @@ Uploaded datasets, transaction records, credentials/tokens, audit logs.
 | Threat | Example | Mitigation |
 |---|---|---|
 | Spoofing | Credential stuffing | argon2id, login rate limit, generic error messages, audit failed logins |
-| Tampering | Alter audit logs or imported data | Append-only trigger on `audit_logs` (ADR-0008, implemented in M2a); least-privilege DB roles planned (U9); imported rows immutable by API; checksums |
+| Tampering | Alter audit logs or imported data | Append-only trigger on `audit_logs` (ADR-0008, implemented in M2a); least-privilege DB roles planned; imported rows immutable by API; checksums |
 | Repudiation | "I never deleted it" | Audit event for each state change with actor |
 | Information disclosure | Reading another user's dataset by ID (BOLA) | Server-side ownership check in every service; 404 for inaccessible resources; tests |
 | Denial of service | Huge upload, huge graph query | Upload size limit, row limit, page_size and node/edge caps, query timeouts |
@@ -18,7 +18,7 @@ Uploaded datasets, transaction records, credentials/tokens, audit logs.
 OWASP API Top 10 mapping: BOLA (ownership checks), broken authentication (JWT expiry, argon2), property-level exposure (explicit response schemas, no ORM leakage), unrestricted resource consumption (limits), function-level authorisation (role matrix), security misconfiguration (restricted CORS, no debug in prod config), improper inventory (versioned API, single OpenAPI contract).
 
 ## Roles and permissions
-Single shared workspace in v0.1 (open question U5).
+Single shared workspace in v0.1.
 
 | Operation | admin | researcher | viewer |
 |---|---|---|---|
@@ -48,7 +48,7 @@ All secrets via environment variables; `.env.example` has placeholders only; `.e
 Unauthenticated → 401; cross-owner access → 404; viewer write → 403; oversized/non-CSV upload rejected; audit rows immutable; error responses contain no stack traces.
 
 ## Implemented in M2b (authentication, authorisation, audit)
-- **Passwords:** argon2id (`argon2-cffi` defaults, review tracked as U10); minimum 12 and maximum 1024 characters; hashes upgraded transparently at login when parameters change. Passwords are never logged, stored in the audit log, echoed in validation errors, or accepted as command-line arguments.
+- **Passwords:** argon2id (`argon2-cffi` defaults, review before real deployment); minimum 12 and maximum 1024 characters; hashes upgraded transparently at login when parameters change. Passwords are never logged, stored in the audit log, echoed in validation errors, or accepted as command-line arguments.
 - **Login:** wrong password, unknown email and inactive account return the same 401 body, and the unknown-email path still performs a hash verification so timing does not reveal which emails exist. Email matching is case-insensitive.
 - **Throttling:** failed logins are counted from the audit log. 5 failures per email or 20 per IP address within 15 minutes produce 429 (`RATE_LIMITED`, with `Retry-After`) until the window passes. The client address is the direct peer address; `X-Forwarded-For` is deliberately not trusted (revisit when deployed behind a proxy).
 - **Tokens:** JWT HS256, 15 minutes, claims `sub iss aud iat exp` only. Expiry, issuer, audience and all required claims are verified; `alg: none` and tokens signed with another key are rejected. The role is NOT in the token: user and role are read from the database on every request, so deactivation and role changes take effect immediately.
@@ -65,10 +65,10 @@ Unauthenticated → 401; cross-owner access → 404; viewer write → 403; overs
 - **Generated storage names.** Files are stored as `<32 hex>.csv` under a directory outside any web-served path. The uploaded name is only a cleaned display label (directory parts, control characters and anything beyond 255 characters removed) and is never used in a path. Storage keys are validated against a strict pattern before use, so a key like `../x` cannot escape the directory.
 - **Atomic and clean.** A file is written to a temporary name and renamed into place when complete. Any failure after storing (rejected content, bad mapping, database error) removes the file and leaves the dataset unchanged and retryable.
 - **One file per dataset.** Upload is only allowed while the dataset is `created` (409 otherwise); the check is repeated under a row lock so two simultaneous uploads cannot both succeed.
-- **Authorisation (shared workspace, U5).** Everyone authenticated can read datasets. Creating requires admin or researcher. Uploading and deleting additionally require being the owner or an admin, enforced in the service and not only the router; a refused attempt is answered 403 and written to the audit log as `authorization.check` / `denied`. A dataset with a queued or running job cannot be deleted (409).
+- **Authorisation (shared workspace).** Everyone authenticated can read datasets. Creating requires admin or researcher. Uploading and deleting additionally require being the owner or an admin, enforced in the service and not only the router; a refused attempt is answered 403 and written to the audit log as `authorization.check` / `denied`. A dataset with a queued or running job cannot be deleted (409).
 - **Cells are never evaluated.** Values beginning with `=`, `+`, `-` or `@` are stored as text. They must be escaped if the data is ever exported to a spreadsheet.
 - **Audit events added:** `dataset.create`, `dataset.upload` (size, SHA-256, display name), `dataset.delete`.
-- **Not yet done:** row-count limit and per-row validation happen when the file is processed (M2d); stale temporary files and orphaned stored files are not cleaned up automatically (see roadmap).
+- **Not yet done:** row-count limit and per-row validation happen when the file is processed (M2d); stale temporary files and orphaned stored files are not cleaned up automatically (a scheduled cleanup is a known follow-up).
 
 ## Implemented in M2d (import and worker)
 - **The file is untrusted at every stage.** Upload inspected only the first 64 KiB, so the worker validates the whole file again: invalid UTF-8 anywhere, an overlong row, or a row limit breach (default 1,000,000 rows) fails the job with a safe message and imports nothing.
@@ -76,7 +76,7 @@ Unauthenticated → 401; cross-owner access → 404; viewer write → 403; overs
 - **All-or-nothing imports.** Accounts, transactions, the graph record, the validation issues and the status changes are written in one database transaction. A failure rolls everything back; the job is then marked failed in a separate small transaction. Unexpected errors are logged on the server with their traceback, but the user only ever sees a generic message, so file paths and internals never leak.
 - **Idempotent.** Inserts use the database's uniqueness rules (`ON CONFLICT DO NOTHING`), so processing a dataset again adds nothing and the identical graph is reused.
 - **Queue safety.** One active job per dataset is enforced by a partial unique index and a row lock (simultaneous requests: exactly one is queued, the rest get 409). Workers claim jobs with `FOR UPDATE SKIP LOCKED`, so several workers never run the same job. A job left running by a dead worker is failed after 15 minutes at the next worker start, unblocking its dataset.
-- **Authorisation.** Queueing a job uses the same owner-or-admin policy as upload (one shared class, `DatasetAccessPolicy`). Anyone authenticated can read jobs and their validation errors (shared workspace, U5).
+- **Authorisation.** Queueing a job uses the same owner-or-admin policy as upload (one shared class, `DatasetAccessPolicy`). Anyone authenticated can read jobs and their validation errors (shared workspace).
 - **Audit events added:** `job.queue` (API), `job.start`, `job.finish` (success or failure, with counts) and `graph.build` (worker). Worker events are recorded against the user who requested the job.
 - **Resource use.** A measured run on a synthetic 1,000,000-row file took about 13 s to read and validate and peaked near 870 MB of memory, excluding database insertion time (not measured). The 50 MB upload limit already keeps typical files below that size. Set a memory limit on the worker container in any real deployment.
-- **Not yet done:** malware scanning, a scheduled cleanup of orphaned files, and measured end-to-end timing of the database insert at very large sizes (see the roadmap).
+- **Not yet done:** malware scanning, a scheduled cleanup of orphaned files, and measured end-to-end timing of the database insert at very large sizes (known follow-ups).

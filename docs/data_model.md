@@ -98,7 +98,7 @@ erDiagram
 ### audit_logs (append-only)
 `audit_log_id`, `actor_user_id` (nullable for failed logins), `action` (e.g. `user.login`, `dataset.upload`), `resource_type`, `resource_id`, `outcome` (success/denied/failure), `ip_address` (inet), `details` jsonb (no secrets). Indexes on `(actor_user_id, created_at)` and `(action, outcome, created_at)`.
 
-**Append-only enforcement (implemented in M2a, ADR-0008):** triggers `audit_logs_block_update_delete` and `audit_logs_block_truncate` reject UPDATE, DELETE and TRUNCATE for every database user, including the table owner, with SQLSTATE 23001. A privileged user could still drop the trigger. Separate least-privilege database roles (migration user vs application user with INSERT/SELECT only) are a tracked follow-up (open question U9, `docs/roadmap.md`).
+**Append-only enforcement (implemented in M2a, ADR-0008):** triggers `audit_logs_block_update_delete` and `audit_logs_block_truncate` reject UPDATE, DELETE and TRUNCATE for every database user, including the table owner, with SQLSTATE 23001. A privileged user could still drop the trigger. Separate least-privilege database roles (migration user vs application user with INSERT/SELECT only) are a planned follow-up for the hardening step.
 
 ## Delete behaviour
 Deleting a `datasets` row removes its `accounts`, `transactions`, `processing_jobs` (and their `import_validation_errors`) and `graphs` through `ON DELETE CASCADE`. `users` are never deleted (deactivate with `is_active`), so audit history keeps its actor.
@@ -124,9 +124,9 @@ stored in every graph's `construction_config`.
 | Required value present | `MISSING_VALUE` | transaction_id, source_account, destination_account, amount, currency and timestamp must not be empty or only spaces. A row with fewer fields than the header gets empty values for the rest. |
 | Amount is an exact plain decimal | `INVALID_DECIMAL` | ASCII digits with an optional `.` and optional leading `+`. No thousands separators, exponent (`1e3`), `NaN`, currency symbol or non-ASCII digits. At most 4 decimal places (trailing zeros are fine) and 16 integer digits. Extra precision is rejected, never rounded. |
 | Amount is not negative | `NEGATIVE_AMOUNT` | `-0` is read as 0. |
-| Timestamp is ISO-8601 | `INVALID_TIMESTAMP` | With an offset or `Z` it is converted to UTC. Without one (including a plain date) it is read as UTC (`naive_timestamp_policy=assume_utc`, U8). Day/month formats, epoch seconds and years outside 1900-2200 are rejected. The original text is kept. |
-| Currency is three letters | `INVALID_CURRENCY` | Stored upper-case. No conversion between currencies (U3). |
-| Source differs from destination | `SELF_TRANSFER` | Reported on `destination_account` (U6). Account ids are compared exactly: `A`, `a` and `A ` are three accounts. |
+| Timestamp is ISO-8601 | `INVALID_TIMESTAMP` | With an offset or `Z` it is converted to UTC. Without one (including a plain date) it is read as UTC (`naive_timestamp_policy=assume_utc`). Day/month formats, epoch seconds and years outside 1900-2200 are rejected. The original text is kept. |
+| Currency is three letters | `INVALID_CURRENCY` | Stored upper-case. No conversion between currencies. |
+| Source differs from destination | `SELF_TRANSFER` | Reported on `destination_account`. Account ids are compared exactly: `A`, `a` and `A ` are three accounts. |
 | Transaction id is unique | `DUPLICATE_TRANSACTION_ID` | The first row that passes every other rule keeps the id; later valid rows with the same id are rejected. A row rejected for another reason does not use up its id. |
 
 Whole-file failures (the job fails and nothing is imported): a row with more fields than the header,

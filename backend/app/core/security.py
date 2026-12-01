@@ -25,7 +25,7 @@ _password_hasher = PasswordHasher()
 
 
 def hash_password(plain_password: str) -> str:
-    """Return a salted argon2id hash (library defaults; parameter review tracked as U10)."""
+    """Return a salted argon2id hash (library defaults; review before real deployment)."""
     return _password_hasher.hash(plain_password)
 
 

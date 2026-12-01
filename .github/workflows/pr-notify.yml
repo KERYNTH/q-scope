@@ -1,0 +1,37 @@
+name: Notify admins
+
+# When a pull request is opened (or marked ready), request a review from the right admins, add area
+# labels, and leave one comment that tags them. Who is asked comes from .github/CODEOWNERS on the
+# BASE branch: the main admin (the owner of the catch-all `*` line) on every pull request, plus the
+# admin of each area the change touches (backend, frontend, and so on).
+#
+# pull_request_target runs this file from the base branch and gives a token that can comment on
+# pull requests from forks. It checks out only the base branch and never the pull request's code,
+# so nothing from the pull request is executed.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+    branches: [main, "release/**"]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write # creating and adding labels is an issues permission
+
+jobs:
+  notify:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the base branch (trusted code and CODEOWNERS only)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Request reviews, label by area and mention the admins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+        run: python3 .github/scripts/pr_reviewers.py
