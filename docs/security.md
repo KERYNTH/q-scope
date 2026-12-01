@@ -9,7 +9,7 @@ Uploaded datasets, transaction records, credentials/tokens, audit logs.
 | Threat | Example | Mitigation |
 |---|---|---|
 | Spoofing | Credential stuffing | argon2id, login rate limit, generic error messages, audit failed logins |
-| Tampering | Alter audit logs or imported data | Insert-only audit role + trigger; imported rows immutable by API; checksums |
+| Tampering | Alter audit logs or imported data | Append-only trigger on `audit_logs` (ADR-0008, implemented in M2a); least-privilege DB roles planned (U9); imported rows immutable by API; checksums |
 | Repudiation | "I never deleted it" | Audit event for each state change with actor |
 | Information disclosure | Reading another user's dataset by ID (BOLA) | Server-side ownership check in every service; 404 for inaccessible resources; tests |
 | Denial of service | Huge upload, huge graph query | Upload size limit, row limit, page_size and node/edge caps, query timeouts |

@@ -10,7 +10,7 @@ FRONTEND_PORT = $(or $(QSCOPE_FRONTEND_HOST_PORT),5173)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup up dev down reset ps logs logs-worker health open \
-        test test-backend test-frontend lint format check \
+        db-up test test-backend test-frontend lint format check \
         migrate migrate-down db-shell types
 
 help:
@@ -33,6 +33,7 @@ help:
 	@echo "  make format         Auto-format both projects"
 	@echo "  make check          Everything: lint + tests + frontend build"
 	@echo "Database and API"
+	@echo "  make db-up          Start only the database (tests use it)"
 	@echo "  make migrate        Apply database migrations"
 	@echo "  make migrate-down   Roll all migrations back"
 	@echo "  make db-shell       Open psql in the database container"
@@ -72,7 +73,10 @@ open:
 
 test: test-backend test-frontend
 
-test-backend:
+db-up:
+	$(COMPOSE) up -d database --wait
+
+test-backend: db-up
 	cd backend && uv run pytest
 
 test-frontend:

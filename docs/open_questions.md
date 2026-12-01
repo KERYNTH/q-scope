@@ -9,3 +9,6 @@
 | U5 | Sharing model (workspaces/ACLs) | M2 | Single shared workspace; writes owner/admin only |
 | U6 | Self-transfers (source = destination) | M2 | Rejected with `SELF_TRANSFER` validation error and reported |
 | U7 | Refresh tokens / session revocation | hardening | 15-minute access tokens, re-login |
+| U8 | Timestamps without a timezone (e.g. `2020-03-01`, `2020-03-01 10:00:00`) | M2d | Interpreted as UTC; original text kept in `original_timestamp_text`; policy `naive_timestamp_policy=assume_utc` recorded in the graph's `construction_config`. Revisit if a dataset's real timezone is known. |
+| U9 | Separate least-privilege database roles (migration/owner vs application) so the audit-log triggers cannot be dropped by the application | M6 hardening | Triggers only (ADR-0008) |
+| U10 | Argon2id parameters: library defaults are used; confirm against the current OWASP Password Storage Cheat Sheet and RFC 9106 before any real deployment | M2b / hardening | `argon2-cffi` defaults |

@@ -33,7 +33,7 @@ erDiagram
 | name | text | NOT NULL | |
 | version_number | integer | NOT NULL, ≥1 | new upload = new version of same `name` per owner; UNIQUE (owner_user_id, name, version_number) |
 | status | text | NOT NULL, CHECK in (created, uploaded, processing, ready, failed) | lifecycle |
-| source_file_sha256 | char(64) | NULL until upload | provenance, duplicate-upload detection |
+| source_file_sha256 | text | NULL until upload; CHECK 64 lowercase hex characters | provenance, duplicate-upload detection |
 | source_file_storage_key | text | NULL until upload | generated name, never user-supplied |
 | original_file_name | text | NULL | display only, never used as a path |
 | column_mapping | jsonb | NULL | user mapping of file columns to canonical fields |
@@ -45,6 +45,7 @@ erDiagram
 | dataset_id | uuid | FK datasets ON DELETE CASCADE, NOT NULL |
 | external_account_id | text | NOT NULL, original identifier unchanged |
 | UNIQUE | | `uq_accounts_dataset_id_external_account_id` |
+| UNIQUE | | `uq_accounts_dataset_id_account_id` — target of the composite foreign keys in `transactions` (a transaction can only reference accounts of its own dataset) |
 
 ### transactions (graph edges)
 | Column | Type | Constraints | Rationale |
@@ -52,10 +53,10 @@ erDiagram
 | transaction_id | uuid | PK | internal |
 | dataset_id | uuid | FK, NOT NULL | |
 | source_transaction_id | text | NOT NULL | original id from file |
-| source_account_id | uuid | FK accounts, NOT NULL | u_i |
-| destination_account_id | uuid | FK accounts, NOT NULL | v_i |
-| amount | numeric(20,4) | NOT NULL, CHECK amount >= 0 | a_i, exact |
-| currency | char(3) | NOT NULL | c_i, ISO 4217 format check; no conversion in v0.1 |
+| source_account_id | uuid | NOT NULL; composite FK `(dataset_id, source_account_id)` → `accounts(dataset_id, account_id)` | u_i, same dataset enforced by the database |
+| destination_account_id | uuid | NOT NULL; composite FK `(dataset_id, destination_account_id)` → `accounts(dataset_id, account_id)` | v_i, same dataset enforced by the database |
+| amount | numeric(20,4) | NOT NULL, CHECK amount >= 0 | a_i, exact; up to 16 integer digits and 4 decimals. PostgreSQL silently *rounds* extra decimals on insert, so ingestion must reject them (M2d) |
+| currency | text | NOT NULL, CHECK `^[A-Z]{3}$` | c_i, three-letter format only (membership in ISO 4217 not checked); no conversion in v0.1 |
 | occurred_at | timestamptz | NOT NULL | t_i, UTC |
 | original_timestamp_text | text | NOT NULL | provenance of normalisation |
 | transaction_type | text | NULL | |
@@ -87,11 +88,16 @@ erDiagram
 | dataset_id | uuid | FK, NOT NULL |
 | version_number | integer | UNIQUE (dataset_id, version_number) |
 | construction_config | jsonb | NOT NULL — e.g. `{"edge_model":"event","currency_policy":"store_only","self_transfer_policy":"reject"}` |
-| node_count, edge_count | integer | NOT NULL, recorded at build |
-| built_by_job_id | uuid | FK processing_jobs |
+| node_count, edge_count | integer | NOT NULL, ≥ 0, recorded at build |
+| built_by_job_id | uuid | FK processing_jobs, nullable, ON DELETE SET NULL (the graph record outlives job housekeeping) |
 
 ### audit_logs (append-only)
-`audit_log_id`, `actor_user_id` (nullable for failed logins), `action` (e.g. `user.login`, `dataset.upload`), `resource_type`, `resource_id`, `outcome` (success/denied/failure), `ip_address`, `details` jsonb (no secrets). Application DB role has INSERT + SELECT only; a trigger rejects UPDATE/DELETE.
+`audit_log_id`, `actor_user_id` (nullable for failed logins), `action` (e.g. `user.login`, `dataset.upload`), `resource_type`, `resource_id`, `outcome` (success/denied/failure), `ip_address` (inet), `details` jsonb (no secrets). Indexes on `(actor_user_id, created_at)` and `(action, outcome, created_at)`.
+
+**Append-only enforcement (implemented in M2a, ADR-0008):** triggers `audit_logs_block_update_delete` and `audit_logs_block_truncate` reject UPDATE, DELETE and TRUNCATE for every database user, including the table owner, with SQLSTATE 23001. A privileged user could still drop the trigger. Separate least-privilege database roles (migration user vs application user with INSERT/SELECT only) are a tracked follow-up (open question U9, `docs/roadmap.md`).
+
+## Delete behaviour
+Deleting a `datasets` row removes its `accounts`, `transactions`, `processing_jobs` (and their `import_validation_errors`) and `graphs` through `ON DELETE CASCADE`. `users` are never deleted (deactivate with `is_active`), so audit history keeps its actor.
 
 ## Invariants (tested in M2/M3)
 For dataset D with accepted rows R:
