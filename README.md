@@ -14,6 +14,7 @@ Temporal financial network analysis and evidence-exploration platform. Research 
 | [docs/conventions.md](docs/conventions.md) | Naming, style, testing, definition of done |
 | [docs/git_workflow.md](docs/git_workflow.md) | Exact git commands for each phase |
 | [docs/open_questions.md](docs/open_questions.md) | Unresolved questions |
+| [docs/roadmap.md](docs/roadmap.md) | Delivery steps and tracked follow-ups |
 | [research/](research/) | Mathematical models tied to code identifiers |
 
 ## Quick start with make

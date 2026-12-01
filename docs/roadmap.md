@@ -1,0 +1,26 @@
+# Roadmap and tracked follow-ups
+
+Status legend: **Done**, **Next**, **Planned**, **Deferred** (decided to postpone, with reason).
+
+## v0.1 delivery
+| Step | Scope | Status |
+|---|---|---|
+| M0 | Design documents, API contract, ADRs | Done |
+| M1 | Foundation: backend, frontend shell, compose, CI | Done |
+| M2a | Database schema, migrations, audit-log triggers | In progress |
+| M2b | Authentication, RBAC, audit events | Planned |
+| M2c | Datasets and secure upload | Planned |
+| M2d | Ingestion (Polars + exact Python parsing), job worker, import | Planned |
+| M3 | Temporal multigraph engine and graph/temporal APIs | Planned |
+| M4-M6 | Frontend explorer, temporal UI, candidates, hardening | Planned |
+
+## Tracked follow-ups (decided to do later)
+| Item | Why deferred | Planned for | Reference |
+|---|---|---|---|
+| Separate least-privilege database roles (migration/owner vs application) | Adds role provisioning and another credential; triggers already give tested protection | M6 hardening | U9, ADR-0008 |
+| Refresh tokens and session revocation | 15-minute access tokens are enough for a prototype | M6 hardening | U7 |
+| Review job queue (Postgres table vs Redis/Celery) against real load | No evidence of need yet | After M3 profiling | ADR-0004 |
+| Confirm Argon2id parameters against current OWASP/RFC 9106 guidance | Library defaults are acceptable for development | M2b / M6 | U10 |
+| Verify IBM AMLSim licence file, output columns and labels; add a mapping | Secondary sources report Apache-2.0; file names and columns unverified | After M2d, once a sample is generated | U4 |
+| Hosted identity provider (OIDC) | First-party JWT is simpler for v0.1 | Before any real deployment | ADR-0005 |
+| Multi-currency handling | Currency is stored, not converted | Before comparing amounts across currencies | U3 |

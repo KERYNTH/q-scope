@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 
 # Must be set before the application module is imported.
 os.environ.setdefault("QSCOPE_ENVIRONMENT", "test")
+# Tests always use their own database so a developer's data is never touched.
+os.environ["QSCOPE_DATABASE_NAME"] = "qscope_test"
 
 from app.main import create_application
 
