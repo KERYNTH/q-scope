@@ -1,0 +1,5 @@
+id,from_account,to_account,amt,ccy,when,kind,branch
+P1,ACC-1,ACC-2,10.00,USD,2021-05-01T08:00:00Z,wire,north
+P2,ACC-2,ACC-3,20.50,USD,2021-05-02T08:00:00Z,card,south
+P3,ACC-3,ACC-1,5.25,EUR,2021-05-03T08:00:00Z,wire,north
+P4,ACC-1,ACC-2,7.00,USD,2021-05-04T08:00:00Z,,east

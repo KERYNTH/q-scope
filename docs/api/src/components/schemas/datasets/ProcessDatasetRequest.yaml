@@ -1,4 +1,21 @@
 type: object
+description: |
+  Optional processing options. Each option currently has exactly one supported value, which is
+  also its default; they are accepted now so runs record, and can later vary, their rules.
+additionalProperties: false
 properties:
-  self_transfer_policy: {type: string, enum: [reject], default: reject}
-  currency_policy: {type: string, enum: [store_only], default: store_only}
+  self_transfer_policy:
+    type: string
+    enum: [reject]
+    default: reject
+    description: Rows whose source and destination account are the same are rejected.
+  currency_policy:
+    type: string
+    enum: [store_only]
+    default: store_only
+    description: Amounts keep their own currency; nothing is converted.
+  naive_timestamp_policy:
+    type: string
+    enum: [assume_utc]
+    default: assume_utc
+    description: Timestamps without a timezone (including plain dates) are read as UTC. The original text is always kept.

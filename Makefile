@@ -10,7 +10,7 @@ FRONTEND_PORT = $(or $(QSCOPE_FRONTEND_HOST_PORT),5173)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup up dev down reset ps logs logs-worker health open \
-        api-lint api-bundle api-check api-docs require-email create-user create-admin db-summary db-query db-up test test-backend test-frontend lint format check \
+        smoke api-lint api-bundle api-check api-docs require-email create-user create-admin db-summary db-query db-up test test-backend test-frontend lint format check \
         migrate migrate-down db-shell types
 
 help:
@@ -37,6 +37,7 @@ help:
 	@echo "  make create-user EMAIL=... ROLE=researcher|viewer|admin"
 	@echo "  make db-summary     Show every table's contents overview (read-only)"
 	@echo "  make db-query SQL=\"select * from users\"   Run one SQL statement"
+	@echo "  make smoke          End-to-end check of the running stack (needs SMOKE_EMAIL, SMOKE_PASSWORD)"
 	@echo "  make db-up          Start only the database (tests use it)"
 	@echo "  make migrate        Apply database migrations"
 	@echo "  make migrate-down   Roll all migrations back"
@@ -90,6 +91,10 @@ create-user: require-email db-up migrate
 
 create-admin: require-email db-up migrate
 	cd backend && uv run python -m app.cli.create_user --email "$(EMAIL)" --role admin
+
+smoke:
+	$(if $(SMOKE_EMAIL),,$(error Set SMOKE_EMAIL and SMOKE_PASSWORD first, e.g. in PowerShell: $$env:SMOKE_EMAIL='you@example.com'; $$env:SMOKE_PASSWORD='...'))
+	cd backend && SMOKE_BASE_URL=http://localhost:$(BACKEND_PORT)/api/v1 uv run python ../scripts/smoke_test_m2.py
 
 db-up:
 	$(COMPOSE) up -d database --wait

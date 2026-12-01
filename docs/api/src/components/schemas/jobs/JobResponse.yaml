@@ -1,13 +1,28 @@
 type: object
-required: [job_id, dataset_id, status, created_at]
+required: [job_id, dataset_id, status, validation_errors_truncated, created_at]
 properties:
   job_id: {type: string, format: uuid}
   dataset_id: {type: string, format: uuid}
   status: {type: string, enum: [queued, running, succeeded, failed]}
   started_at: {type: [string, 'null'], format: date-time}
   finished_at: {type: [string, 'null'], format: date-time}
-  accepted_transaction_count: {type: [integer, 'null']}
-  rejected_row_count: {type: [integer, 'null']}
-  failure_message: {type: [string, 'null']}
-  resulting_graph_id: {type: [string, 'null'], format: uuid}
+  total_row_count:
+    type: [integer, 'null']
+    description: Data rows read from the file (completely blank lines are not counted). accepted + rejected = total.
+  accepted_transaction_count:
+    type: [integer, 'null']
+    description: Rows that passed every rule. They are imported as transactions on success.
+  rejected_row_count:
+    type: [integer, 'null']
+    description: Rows that broke at least one rule. See the validation-errors endpoint.
+  validation_errors_truncated:
+    type: boolean
+    description: True when more issues were found than are stored (the counts above stay exact).
+  failure_message:
+    type: [string, 'null']
+    description: Why the job failed, in words safe to show to users. Null unless status is failed.
+  resulting_graph_id:
+    type: [string, 'null']
+    format: uuid
+    description: The graph built from this dataset, or the identical existing graph when the job found nothing new. Null unless the job succeeded.
   created_at: {type: string, format: date-time}

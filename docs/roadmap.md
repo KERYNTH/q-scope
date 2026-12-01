@@ -9,8 +9,8 @@ Status legend: **Done**, **Next**, **Planned**, **Deferred** (decided to postpon
 | M1 | Foundation: backend, frontend shell, compose, CI | Done |
 | M2a | Database schema, migrations, audit-log triggers | Done |
 | M2b | Authentication, RBAC, audit events | Done |
-| M2c | Datasets and secure upload | In progress |
-| M2d | Ingestion (Polars + exact Python parsing), job worker, import | Planned |
+| M2c | Datasets and secure upload | Done |
+| M2d | Ingestion (Polars + exact Python parsing), job worker, import | In progress |
 | M3 | Temporal multigraph engine and graph/temporal APIs | Planned |
 | M4-M6 | Frontend explorer, temporal UI, candidates, hardening | Planned |
 
@@ -25,4 +25,5 @@ Status legend: **Done**, **Next**, **Planned**, **Deferred** (decided to postpon
 | Hosted identity provider (OIDC) | First-party JWT is simpler for v0.1 | Before any real deployment | ADR-0005 |
 | Clean up stale partial uploads (storage `incoming/*.part`) and orphaned stored files (left if file removal fails after a dataset delete) | Rare, harmless, and unreferenced; needs a scheduled job | M6 hardening | ADR-0009 |
 | Virus/malware scanning of uploaded files | Files are never executed or opened by other software in v0.1 | Before sharing data across users beyond this workspace | docs/security.md |
+| Measure the database insert time and memory of a full 1,000,000-row import; consider COPY for speed | Validation alone was measured (13 s, 870 MB at 1M rows); the insert path is only tested at 20,000 rows | After M3, with real data | docs/security.md |
 | Multi-currency handling | Currency is stored, not converted | Before comparing amounts across currencies | U3 |

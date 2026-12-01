@@ -12,6 +12,7 @@ from app.core.database import get_database_session
 from app.core.errors import ApplicationError, ErrorCode
 from app.repositories.audit_log_repository import AuditLogRepository
 from app.repositories.dataset_repository import DatasetRepository
+from app.repositories.import_validation_error_repository import ImportValidationErrorRepository
 from app.repositories.processing_job_repository import ProcessingJobRepository
 from app.repositories.user_repository import UserRepository
 from app.services.audit_service import AuditService
@@ -21,6 +22,7 @@ from app.services.authentication_service import (
     missing_credentials_error,
 )
 from app.services.dataset_service import DatasetService
+from app.services.processing_job_service import ProcessingJobService
 from app.storage.local_file_storage import FileStorage, LocalFileStorage
 
 # auto_error=False so a missing header becomes our problem+json 401 (not FastAPI's default 403).
@@ -107,4 +109,14 @@ def get_dataset_service(
         audit_service=AuditService(AuditLogRepository(database_session)),
         file_storage=file_storage,
         settings=settings,
+    )
+
+
+def get_processing_job_service(database_session: DatabaseSession) -> ProcessingJobService:
+    return ProcessingJobService(
+        database_session=database_session,
+        dataset_repository=DatasetRepository(database_session),
+        processing_job_repository=ProcessingJobRepository(database_session),
+        validation_error_repository=ImportValidationErrorRepository(database_session),
+        audit_service=AuditService(AuditLogRepository(database_session)),
     )

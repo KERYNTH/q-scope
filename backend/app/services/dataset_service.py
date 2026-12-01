@@ -34,11 +34,11 @@ from app.repositories.dataset_repository import DatasetRepository
 from app.repositories.processing_job_repository import ProcessingJobRepository
 from app.services.audit_service import AuditService
 from app.services.authentication_service import AuthenticatedUser
+from app.services.dataset_access import DatasetAccessPolicy
 from app.storage.local_file_storage import FileStorage, FileTooLargeError
 
 logger = logging.getLogger(__name__)
 
-WRITER_ROLES = ("admin", "researcher")
 MAXIMUM_COLUMN_MAPPING_TEXT_LENGTH = 8 * 1024
 MAXIMUM_DISPLAY_FILE_NAME_LENGTH = 255
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
@@ -60,11 +60,12 @@ class DatasetService:
         self._audit_service = audit_service
         self._file_storage = file_storage
         self._settings = settings
+        self._access = DatasetAccessPolicy(database_session, audit_service)
 
     # ---- create / read -----------------------------------------------------------------------
 
     def create_dataset(self, user: AuthenticatedUser, name: str, ip_address: str | None) -> Dataset:
-        self._require_writer_role(user)
+        self._access.require_writer_role(user)
         dataset = self._dataset_repository.create_next_version(
             owner_user_id=user.user_id, name=name
         )
@@ -100,9 +101,9 @@ class DatasetService:
         ip_address: str | None,
     ) -> Dataset:
         """Store, inspect and register the file. On any failure no file or row is left behind."""
-        self._require_writer_role(user)
+        self._access.require_writer_role(user)
         dataset = self._get_dataset_or_404(dataset_id)
-        self._require_owner_or_admin(user, dataset, ip_address)
+        self._access.require_owner_or_admin(user, dataset, ip_address)
         self._require_no_file_yet(dataset)
         column_mapping = self._parse_column_mapping(raw_column_mapping)
 
@@ -157,9 +158,9 @@ class DatasetService:
     def delete_dataset(
         self, user: AuthenticatedUser, dataset_id: uuid.UUID, ip_address: str | None
     ) -> None:
-        self._require_writer_role(user)
+        self._access.require_writer_role(user)
         dataset = self._get_dataset_or_404(dataset_id)
-        self._require_owner_or_admin(user, dataset, ip_address)
+        self._access.require_owner_or_admin(user, dataset, ip_address)
 
         locked_dataset = self._dataset_repository.find_by_id_for_update(dataset_id)
         if locked_dataset is None:
@@ -202,34 +203,6 @@ class DatasetService:
         if dataset is None:
             raise _dataset_not_found()
         return dataset
-
-    @staticmethod
-    def _require_writer_role(user: AuthenticatedUser) -> None:
-        if user.role not in WRITER_ROLES:
-            raise ApplicationError(
-                403, ErrorCode.PERMISSION_DENIED, "You do not have permission to do this"
-            )
-
-    def _require_owner_or_admin(
-        self, user: AuthenticatedUser, dataset: Dataset, ip_address: str | None
-    ) -> None:
-        if user.role == "admin" or dataset.owner_user_id == user.user_id:
-            return
-        self._audit_service.record(
-            action="authorization.check",
-            outcome="denied",
-            actor_user_id=user.user_id,
-            resource_type="dataset",
-            resource_id=str(dataset.dataset_id),
-            ip_address=ip_address,
-            details={"reason": "not_owner"},
-        )
-        self._database_session.commit()
-        raise ApplicationError(
-            403,
-            ErrorCode.PERMISSION_DENIED,
-            "Only the dataset owner or an admin can change this dataset",
-        )
 
     @staticmethod
     def _require_no_file_yet(dataset: Dataset) -> None:

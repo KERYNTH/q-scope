@@ -25,6 +25,7 @@ make up       # build and start everything
 make open     # print the local URLs
 make create-admin EMAIL=you@example.com   # create your first admin (asks for a password)
 make check    # lint + tests + frontend build
+make smoke    # end-to-end check of the running stack (set SMOKE_EMAIL and SMOKE_PASSWORD first)
 make help     # all commands
 ```
 

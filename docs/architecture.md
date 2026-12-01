@@ -109,4 +109,4 @@ The database is the source of truth. A graph is a versioned *recipe* (`graphs.co
 
 ## 8. Decision index
 
-ADR-0001 modular monolith · 0002 Postgres source of truth · 0003 event-based temporal multigraph · 0004 Postgres job queue · 0005 first-party JWT · 0006 NetworkX · 0007 versioned REST · 0008 audit-log immutability via trigger · 0009 authenticate before reading upload bodies.
+ADR-0001 modular monolith · 0002 Postgres source of truth · 0003 event-based temporal multigraph · 0004 Postgres job queue · 0005 first-party JWT · 0006 NetworkX · 0007 versioned REST · 0008 audit-log immutability via trigger · 0009 authenticate before reading upload bodies · 0010 hybrid ingestion.

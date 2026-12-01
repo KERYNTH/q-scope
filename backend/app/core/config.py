@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     storage_root: Path = Path("storage")
     max_upload_bytes: int = Field(default=50 * 1024 * 1024, ge=1)
     max_json_request_bytes: int = Field(default=1024 * 1024, ge=1)
+    # Import limits and worker behaviour.
+    max_import_rows: int = Field(default=1_000_000, ge=1)
+    max_stored_validation_errors: int = Field(default=10_000, ge=1)
+    import_batch_size: int = Field(default=5_000, ge=1)
+    worker_poll_interval_seconds: float = Field(default=2.0, gt=0)
+    stale_job_timeout_minutes: int = Field(default=15, ge=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     @property
