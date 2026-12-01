@@ -14,7 +14,7 @@ is `0`, the API and data model may still change between minor versions.
   tagged with the version tag and the commit.
 - Update this file in the release branch before the release pull request.
 
-## [Unreleased] — v0.3.1-foundations
+## [0.3.1] — v0.3.1-foundations — 2026-12-01
 ### Added
 - Apache-2.0 licence, `NOTICE`, `CONTRIBUTING.md` (DCO sign-off and a one-time CLA), `SECURITY.md` and a code of conduct.
 - Required `dco` check on pull requests; weekly Dependabot updates; code owners; issue and pull request templates.
