@@ -7,8 +7,8 @@ Status legend: **Done**, **Next**, **Planned**, **Deferred** (decided to postpon
 |---|---|---|
 | M0 | Design documents, API contract, ADRs | Done |
 | M1 | Foundation: backend, frontend shell, compose, CI | Done |
-| M2a | Database schema, migrations, audit-log triggers | In progress |
-| M2b | Authentication, RBAC, audit events | Planned |
+| M2a | Database schema, migrations, audit-log triggers | Done |
+| M2b | Authentication, RBAC, audit events | In progress |
 | M2c | Datasets and secure upload | Planned |
 | M2d | Ingestion (Polars + exact Python parsing), job worker, import | Planned |
 | M3 | Temporal multigraph engine and graph/temporal APIs | Planned |

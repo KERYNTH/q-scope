@@ -10,7 +10,7 @@ FRONTEND_PORT = $(or $(QSCOPE_FRONTEND_HOST_PORT),5173)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup up dev down reset ps logs logs-worker health open \
-        db-up test test-backend test-frontend lint format check \
+        require-email create-user create-admin db-summary db-query db-up test test-backend test-frontend lint format check \
         migrate migrate-down db-shell types
 
 help:
@@ -33,6 +33,10 @@ help:
 	@echo "  make format         Auto-format both projects"
 	@echo "  make check          Everything: lint + tests + frontend build"
 	@echo "Database and API"
+	@echo "  make create-admin EMAIL=you@example.com   Create an admin (asks for a password)"
+	@echo "  make create-user EMAIL=... ROLE=researcher|viewer|admin"
+	@echo "  make db-summary     Show every table's contents overview (read-only)"
+	@echo "  make db-query SQL=\"select * from users\"   Run one SQL statement"
 	@echo "  make db-up          Start only the database (tests use it)"
 	@echo "  make migrate        Apply database migrations"
 	@echo "  make migrate-down   Roll all migrations back"
@@ -73,6 +77,15 @@ open:
 
 test: test-backend test-frontend
 
+require-email:
+	$(if $(EMAIL),,$(error Usage: make create-admin EMAIL=you@example.com   or   make create-user EMAIL=... ROLE=researcher))
+
+create-user: require-email db-up migrate
+	cd backend && uv run python -m app.cli.create_user --email "$(EMAIL)" --role $(or $(ROLE),researcher)
+
+create-admin: require-email db-up migrate
+	cd backend && uv run python -m app.cli.create_user --email "$(EMAIL)" --role admin
+
 db-up:
 	$(COMPOSE) up -d database --wait
 
@@ -98,6 +111,13 @@ migrate:
 
 migrate-down:
 	cd backend && uv run alembic downgrade base
+
+db-summary:
+	$(COMPOSE) exec -T database psql -U $(or $(QSCOPE_DATABASE_USER),qscope) -d $(or $(QSCOPE_DATABASE_NAME),qscope) -f - < scripts/db_summary.sql
+
+db-query:
+	$(if $(SQL),,$(error Usage: make db-query SQL="select * from audit_logs limit 5"))
+	$(COMPOSE) exec -T database psql -U $(or $(QSCOPE_DATABASE_USER),qscope) -d $(or $(QSCOPE_DATABASE_NAME),qscope) -c "$(SQL)"
 
 db-shell:
 	$(COMPOSE) exec database psql -U $(or $(QSCOPE_DATABASE_USER),qscope) -d $(or $(QSCOPE_DATABASE_NAME),qscope)

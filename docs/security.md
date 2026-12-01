@@ -46,3 +46,13 @@ All secrets via environment variables; `.env.example` has placeholders only; `.e
 
 ## Security tests (required before M2 and M3 sign-off)
 Unauthenticated → 401; cross-owner access → 404; viewer write → 403; oversized/non-CSV upload rejected; audit rows immutable; error responses contain no stack traces.
+
+## Implemented in M2b (authentication, authorisation, audit)
+- **Passwords:** argon2id (`argon2-cffi` defaults, review tracked as U10); minimum 12 and maximum 1024 characters; hashes upgraded transparently at login when parameters change. Passwords are never logged, stored in the audit log, echoed in validation errors, or accepted as command-line arguments.
+- **Login:** wrong password, unknown email and inactive account return the same 401 body, and the unknown-email path still performs a hash verification so timing does not reveal which emails exist. Email matching is case-insensitive.
+- **Throttling:** failed logins are counted from the audit log. 5 failures per email or 20 per IP address within 15 minutes produce 429 (`RATE_LIMITED`, with `Retry-After`) until the window passes. The client address is the direct peer address; `X-Forwarded-For` is deliberately not trusted (revisit when deployed behind a proxy).
+- **Tokens:** JWT HS256, 15 minutes, claims `sub iss aud iat exp` only. Expiry, issuer, audience and all required claims are verified; `alg: none` and tokens signed with another key are rejected. The role is NOT in the token: user and role are read from the database on every request, so deactivation and role changes take effect immediately.
+- **Authorisation:** deny by default. `get_current_user` guards every route except those listed as public in `tests/integration/test_route_security.py` (`GET /health`, `POST /auth/login`); a test walks every operation in the generated OpenAPI schema and fails if any other route answers without a token. `require_role(...)` returns 403 and writes an `authorization.check` / `denied` audit event.
+- **Audit events so far:** `user.login` (success, failure, denied), `user.create`, `authorization.check` (denied). Failure and denial events are committed before the error is returned, so they survive request rollback.
+- **Operator tooling:** users are created only with `make create-user` / `make create-admin` (hidden password prompt, or an environment variable for automation). There is no public sign-up.
+- **Production guard:** the application refuses to start in production with the placeholder signing key or a key shorter than 32 characters.

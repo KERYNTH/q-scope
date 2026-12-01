@@ -18,3 +18,6 @@ Need authentication and role-based access for a prototype with synthetic data; a
 
 ## Consequences
 + Few dependencies, full control and test coverage. − We own credential handling; must follow OWASP ASVS authentication guidance and not be used for production data without review.
+
+## Implementation notes (M2b)
+Token claims are `sub iss aud iat exp`; the role is looked up from the database on each request instead of being embedded, trading one indexed query per request for immediate revocation. Login throttling reuses the audit log rather than adding a table. See `docs/security.md` for the full list of implemented controls.

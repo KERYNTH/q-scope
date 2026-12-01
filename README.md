@@ -23,6 +23,7 @@ Temporal financial network analysis and evidence-exploration platform. Research 
 make setup    # creates .env with generated secrets (never overwrites)
 make up       # build and start everything
 make open     # print the local URLs
+make create-admin EMAIL=you@example.com   # create your first admin (asks for a password)
 make check    # lint + tests + frontend build
 make help     # all commands
 ```
