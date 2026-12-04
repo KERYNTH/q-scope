@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -53,6 +53,26 @@ class ProcessingJobRepository:
 
     def find_by_id(self, job_id: uuid.UUID) -> ProcessingJob | None:
         return self._database_session.get(ProcessingJob, job_id)
+
+    def list_page_for_dataset(
+        self, dataset_id: uuid.UUID, *, page_number: int, page_size: int
+    ) -> list[ProcessingJob]:
+        statement = (
+            select(ProcessingJob)
+            .where(ProcessingJob.dataset_id == dataset_id)
+            .order_by(ProcessingJob.created_at.desc(), ProcessingJob.job_id)
+            .offset((page_number - 1) * page_size)
+            .limit(page_size)
+        )
+        return list(self._database_session.scalars(statement))
+
+    def count_for_dataset(self, dataset_id: uuid.UUID) -> int:
+        statement = (
+            select(func.count())
+            .select_from(ProcessingJob)
+            .where(ProcessingJob.dataset_id == dataset_id)
+        )
+        return self._database_session.scalar(statement) or 0
 
     def claim_next_queued(self) -> ProcessingJob | None:
         """Take the oldest queued job and mark it running.

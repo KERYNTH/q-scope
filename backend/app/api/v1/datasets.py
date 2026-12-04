@@ -18,7 +18,7 @@ from app.api.dependencies import (
 from app.core.errors import ApplicationError, ErrorCode
 from app.schemas.common import PageMetadata
 from app.schemas.dataset import DatasetCreateRequest, DatasetPage, DatasetResponse
-from app.schemas.job import JobResponse, ProcessDatasetRequest
+from app.schemas.job import JobPage, JobResponse, ProcessDatasetRequest
 from app.services.dataset_service import DatasetService
 from app.services.processing_job_service import ProcessingJobService
 
@@ -168,6 +168,26 @@ def start_dataset_processing(
     options = process_request.model_dump(exclude_none=True) if process_request else None
     job = job_service.start_processing(user, dataset_id, options, client_ip_address)
     return JobResponse.model_validate(job)
+
+
+@router.get("/{dataset_id}/jobs", response_model=JobPage, operation_id="list_dataset_jobs")
+def list_dataset_jobs(
+    dataset_id: uuid.UUID,
+    _: CurrentUser,
+    job_service: ProcessingJobServiceDependency,
+    page_number: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> JobPage:
+    """Import jobs of a dataset, newest first, so a client can find one again after a reload."""
+    items, total_item_count = job_service.list_jobs_for_dataset(
+        dataset_id, page_number=page_number, page_size=page_size
+    )
+    return JobPage(
+        items=[JobResponse.model_validate(item) for item in items],
+        page=PageMetadata(
+            page_number=page_number, page_size=page_size, total_item_count=total_item_count
+        ),
+    )
 
 
 def _invalid_upload_field(field_name: str, message: str) -> ApplicationError:

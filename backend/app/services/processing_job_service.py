@@ -94,6 +94,16 @@ class ProcessingJobService:
             raise ApplicationError(404, ErrorCode.RESOURCE_NOT_FOUND, "Job not found")
         return job
 
+    def list_jobs_for_dataset(
+        self, dataset_id: uuid.UUID, *, page_number: int, page_size: int
+    ) -> tuple[list[ProcessingJob], int]:
+        if self._dataset_repository.find_by_id(dataset_id) is None:
+            raise ApplicationError(404, ErrorCode.RESOURCE_NOT_FOUND, "Dataset not found")
+        items = self._processing_job_repository.list_page_for_dataset(
+            dataset_id, page_number=page_number, page_size=page_size
+        )
+        return items, self._processing_job_repository.count_for_dataset(dataset_id)
+
     def list_validation_errors(
         self, job_id: uuid.UUID, *, page_number: int, page_size: int
     ) -> tuple[list[ImportValidationError], int]:

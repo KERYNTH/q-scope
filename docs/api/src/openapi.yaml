@@ -35,6 +35,8 @@ paths:
     $ref: './paths/datasets/item.yaml'
   /datasets/{dataset_id}/upload:
     $ref: './paths/datasets/upload.yaml'
+  /datasets/{dataset_id}/jobs:
+    $ref: './paths/datasets/jobs.yaml'
   /datasets/{dataset_id}/process:
     $ref: './paths/datasets/process.yaml'
   /jobs/{job_id}:
@@ -109,6 +111,8 @@ components:
       $ref: './components/schemas/datasets/DatasetPage.yaml'
     ProcessDatasetRequest:
       $ref: './components/schemas/datasets/ProcessDatasetRequest.yaml'
+    JobPage:
+      $ref: './components/schemas/jobs/JobPage.yaml'
     JobResponse:
       $ref: './components/schemas/jobs/JobResponse.yaml'
     ValidationErrorRecord:

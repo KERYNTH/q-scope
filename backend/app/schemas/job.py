@@ -36,6 +36,11 @@ class JobResponse(BaseModel):
     created_at: datetime
 
 
+class JobPage(BaseModel):
+    items: list[JobResponse]
+    page: PageMetadata
+
+
 class ValidationErrorRecord(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -1,0 +1,21 @@
+parameters:
+  - {$ref: '../../components/parameters/DatasetId.yaml'}
+get:
+  tags: [datasets, jobs]
+  summary: Import jobs of a dataset, newest first
+  description: |
+    Lets a client find a dataset's job again after a page reload, without having kept the job id.
+    Any authenticated user may read jobs.
+  operationId: list_dataset_jobs
+  parameters:
+    - {$ref: '../../components/parameters/PageNumber.yaml'}
+    - {$ref: '../../components/parameters/PageSize.yaml'}
+  responses:
+    '200':
+      description: Page of jobs
+      content:
+        application/json:
+          schema: {$ref: '../../components/schemas/jobs/JobPage.yaml'}
+    '401': {$ref: '../../components/responses/Problem.yaml'}
+    '404': {$ref: '../../components/responses/Problem.yaml'}
+    '422': {$ref: '../../components/responses/Problem.yaml'}
