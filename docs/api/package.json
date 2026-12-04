@@ -9,6 +9,6 @@
     "docs": "redocly build-docs src/openapi.yaml --output dist/api-reference.html"
   },
   "devDependencies": {
-    "@redocly/cli": "2.79.0"
+    "@redocly/cli": "2.84.0"
   }
 }
