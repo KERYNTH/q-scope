@@ -1,0 +1,7 @@
+type: object
+required: [items, page]
+properties:
+  items:
+    type: array
+    items: {$ref: 'JobResponse.yaml'}
+  page: {$ref: '../common/PageMetadata.yaml'}

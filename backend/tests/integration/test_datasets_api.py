@@ -309,3 +309,35 @@ def test_dataset_whose_jobs_all_finished_can_be_deleted(
     database_session.commit()
     response = make_client().delete(f"{DATASETS_URL}/{dataset.dataset_id}", headers=headers)
     assert response.status_code == 204
+
+
+# ---- list a dataset's jobs -------------------------------------------------------------------
+
+
+def test_dataset_jobs_are_listed_newest_first_with_counts(
+    make_client: ClientFactory, database_session: Session
+) -> None:
+    user, headers = headers_for(database_session)
+    dataset = create_dataset(database_session, user)
+    first = create_job(database_session, dataset, user, status="failed")
+    second = create_job(database_session, dataset, user, status="succeeded")
+    other_dataset = create_dataset(database_session, user)
+    create_job(database_session, other_dataset, user)
+    database_session.commit()
+
+    response = make_client().get(f"{DATASETS_URL}/{dataset.dataset_id}/jobs", headers=headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["page"]["total_item_count"] == 2
+    assert [item["job_id"] for item in body["items"]] == [str(second.job_id), str(first.job_id)]
+    assert all(item["dataset_id"] == str(dataset.dataset_id) for item in body["items"])
+
+
+def test_listing_jobs_of_an_unknown_dataset_is_not_found(
+    make_client: ClientFactory, database_session: Session
+) -> None:
+    _, headers = headers_for(database_session, role="viewer")
+    response = make_client().get(f"{DATASETS_URL}/{uuid.uuid4()}/jobs", headers=headers)
+    assert response.status_code == 404
+    assert response.json()["error_code"] == "RESOURCE_NOT_FOUND"
