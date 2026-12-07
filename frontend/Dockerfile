@@ -1,4 +1,4 @@
-FROM node:25-slim
+FROM node:26-slim
 
 WORKDIR /srv/frontend
 COPY package.json package-lock.json ./
