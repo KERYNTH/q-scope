@@ -1,0 +1,42 @@
+/* Design tokens from the Ledger preview. Light by default, dark follows the system. */
+:root {
+  --bg: #fff;
+  --surface: #fff;
+  --surface2: #f6f8f7;
+  --line: #e2e8e4;
+  --ink: #0f172a;
+  --muted: #5b6674;
+  --accent: #0b7a5a;
+  --accent-ink: #fff;
+  --accent-soft: #e4f3ec;
+  --good: #0b7a5a;
+  --warn: #b45309;
+  --bad: #b42318;
+  --bad-soft: #fdeceb;
+  --warn-soft: #fdf1e3;
+  --r-btn: 8px;
+  --r-card: 12px;
+  --font-body: Inter, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1210;
+    --surface: #101a17;
+    --surface2: #15221e;
+    --line: #22332d;
+    --ink: #e8f0ec;
+    --muted: #8fa39a;
+    --accent: #2fbf8f;
+    --accent-ink: #04130d;
+    --accent-soft: #12332a;
+    --good: #2fbf8f;
+    --warn: #f2a64b;
+    --bad: #f2796c;
+    --bad-soft: #3a1b18;
+    --warn-soft: #3a2a14;
+    color-scheme: dark;
+  }
+}
