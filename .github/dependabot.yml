@@ -61,6 +61,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    ignore:
+      # The project pins Python 3.13 (pyproject.toml). Changing it is a deliberate upgrade.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
